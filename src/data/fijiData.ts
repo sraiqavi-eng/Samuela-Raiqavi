@@ -11,17 +11,61 @@ import {
   PhraseItem
 } from '../types';
 
-import heroFijiImg from '../assets/images/hero_fiji_islands_1790736422977.jpg';
-import cultureKavaImg from '../assets/images/fiji_culture_kava_1790736439086.jpg';
-import coralCoastReefImg from '../assets/images/fiji_coral_coast_reef_1790736452142.jpg';
-import navalaVillageImg from '../assets/images/fiji_navala_village_1790736464382.jpg';
-import nightlifeFoodImg from '../assets/images/fiji_nightlife_food_1790736475960.jpg';
+import heroMamanucaImg from '../assets/images/places/hero_mamanuca_islands.jpg';
+import cultureKavaCeremonyImg from '../assets/images/places/culture_kava_ceremony.jpg';
+import reefYasawaCoralImg from '../assets/images/places/reef_yasawa_coral.jpg';
+import fijiLovoFeastImg from '../assets/images/places/fiji_lovo_feast.jpg';
 
-export const HERO_IMAGE = heroFijiImg;
-export const CULTURE_IMAGE = cultureKavaImg;
-export const REEF_IMAGE = coralCoastReefImg;
-export const VILLAGE_IMAGE = navalaVillageImg;
-export const DINING_IMAGE = nightlifeFoodImg;
+import accLikulikuImg from '../assets/images/places/acc_1_likuliku_lagoon.jpg';
+import accCoralCoastImg from '../assets/images/places/acc_2_outrigger_coral_coast.jpg';
+import accGrandPacificImg from '../assets/images/places/acc_3_grand_pacific_suva.jpg';
+import accNavalaVillageImg from '../assets/images/places/acc_4_navala_village.jpg';
+import accYasawaDrawaqaImg from '../assets/images/places/acc_5_yasawa_drawaqa.jpg';
+import accSavusavuBayImg from '../assets/images/places/acc_6_savusavu_bay.jpg';
+import accWailoaloaNadiImg from '../assets/images/places/acc_7_wailoaloa_nadi.jpg';
+import accTaveuniStraitImg from '../assets/images/places/acc_8_taveuni_strait.jpg';
+
+import foodKokodaImg from '../assets/images/places/food_1_kokoda_fiji.jpg';
+import foodCloud9PizzaImg from '../assets/images/places/food_2_cloud9_pizza.jpg';
+import foodWickedWaluImg from '../assets/images/places/food_3_wicked_walu_seafood.jpg';
+import foodTusPlaceImg from '../assets/images/places/food_4_tus_place_nadi.jpg';
+import foodSuvaNightlifeImg from '../assets/images/places/food_5_suva_nightlife_bar.jpg';
+
+import transNadiAirportImg from '../assets/images/places/trans_1_nadi_airport.jpg';
+import transSouthSeaCatamaranImg from '../assets/images/places/trans_2_south_sea_catamaran.jpg';
+import transFijiCoachBusImg from '../assets/images/places/trans_3_fiji_coach_bus.jpg';
+import transFijiLinkPlaneImg from '../assets/images/places/trans_4_fiji_link_plane.jpg';
+import transNadiTaxiImg from '../assets/images/places/trans_5_nadi_taxi.jpg';
+import transOvalauFerryImg from '../assets/images/places/trans_6_ovalau_ferry.jpg';
+
+import attrNatadolaBeachImg from '../assets/images/places/attr_1_natadola_beach.jpg';
+import attrBoumaFallsImg from '../assets/images/places/attr_2_bouma_tavoro_falls.jpg';
+import attrSigatokaDunesImg from '../assets/images/places/attr_3_sigatoka_sand_dunes.jpg';
+import attrSleepingGiantImg from '../assets/images/places/attr_4_sleeping_giant.jpg';
+import attrNadiTempleImg from '../assets/images/places/attr_5_nadi_hindu_temple.jpg';
+import attrLevukaPortImg from '../assets/images/places/attr_6_levuka_port.jpg';
+
+import actBeqaSharkDiveImg from '../assets/images/places/act_1_beqa_shark_dive.jpg';
+import actCloudbreakSurfImg from '../assets/images/places/act_2_cloudbreak_surf.jpg';
+import actSigatokaRiverImg from '../assets/images/places/act_3_sigatoka_river.jpg';
+import actLavenaWalkImg from '../assets/images/places/act_4_lavena_walk.jpg';
+import actTivuaSailingImg from '../assets/images/places/act_5_tivua_sailing.jpg';
+
+import eventDenarauSunsetImg from '../assets/images/places/event_denarau_sunset.jpg';
+import eventSuvaMarketImg from '../assets/images/places/event_suva_market.jpg';
+import eventRugby7sImg from '../assets/images/places/event_rugby_7s.jpg';
+import eventMomiLagoonImg from '../assets/images/places/event_momi_lagoon.jpg';
+import eventNadiMarketImg from '../assets/images/places/event_nadi_market.jpg';
+
+import villageViseiseiImg from '../assets/images/places/village_viseisei.jpg';
+import villageDolphinsImg from '../assets/images/places/village_dolphins.jpg';
+import villageDatelineTaveuniImg from '../assets/images/places/village_dateline_taveuni.jpg';
+
+export const HERO_IMAGE = heroMamanucaImg;
+export const CULTURE_IMAGE = cultureKavaCeremonyImg;
+export const REEF_IMAGE = reefYasawaCoralImg;
+export const VILLAGE_IMAGE = accNavalaVillageImg;
+export const DINING_IMAGE = fijiLovoFeastImg;
 
 export const ISLAND_REGIONS = [
   { id: 'all', label: 'All Regions' },
@@ -44,7 +88,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Malolo Island, Mamanucas',
     coordinates: { x: 23, y: 52, lat: -17.755, lng: 177.168 },
     description: 'Iconic luxury resort featuring Fiji\'s only genuine overwater bures suspended over a protected marine sanctuary. Traditional iTaukei architecture with hand-woven magimagi coconut fiber detailing.',
-    image: HERO_IMAGE,
+    image: accLikulikuImg,
     priceLevel: '$$$$',
     priceEstimate: 'FJD $1,800 - $3,200 / night',
     rating: 4.9,
@@ -68,7 +112,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Korotogo, Coral Coast',
     coordinates: { x: 38, y: 76, lat: -18.172, lng: 177.564 },
     description: 'Renowned 5-star beachfront resort styled like a traditional Fijian village nestled in 40 acres of lush landscaped gardens with signature Talai Butler service and Bebe Spa sanctuary.',
-    image: REEF_IMAGE,
+    image: accCoralCoastImg,
     priceLevel: '$$$',
     priceEstimate: 'FJD $580 - $1,150 / night',
     rating: 4.8,
@@ -92,7 +136,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Victoria Parade, Suva',
     coordinates: { x: 68, y: 72, lat: -18.143, lng: 178.423 },
     description: 'The historic "Grand Old Lady of the Pacific", built in 1914 facing Suva Harbour. Colonial elegance combined with modern luxury, walking distance to the Fiji Museum and Thurston Gardens.',
-    image: HERO_IMAGE,
+    image: accGrandPacificImg,
     priceLevel: '$$$',
     priceEstimate: 'FJD $420 - $850 / night',
     rating: 4.7,
@@ -116,7 +160,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Ba Highlands, Viti Levu',
     coordinates: { x: 42, y: 44, lat: -17.653, lng: 177.671 },
     description: 'A once-in-a-lifetime immersion living inside one of the 200 thatched bures in Fiji\'s last preserved ancestral village. Sleep on woven voivoi mats, share home-cooked meals with your host family, and participate in evening kava talanoa.',
-    image: VILLAGE_IMAGE,
+    image: accNavalaVillageImg,
     priceLevel: '$',
     priceEstimate: 'FJD $95 - $140 / night (Includes Meals & Sevusevu)',
     rating: 4.9,
@@ -140,7 +184,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Drawaqa Island, Yasawas',
     coordinates: { x: 28, y: 32, lat: -17.158, lng: 177.190 },
     description: 'Eco-haven situated right on the world-famous Manta Ray channel. Offers both social beachfront safari tents and private sunrise bures with in-house marine biologists guiding daily reef conservation swims.',
-    image: REEF_IMAGE,
+    image: accYasawaDrawaqaImg,
     priceLevel: '$$',
     priceEstimate: 'FJD $120 - $350 / night',
     rating: 4.8,
@@ -164,7 +208,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Savusavu Bay, Vanua Levu',
     coordinates: { x: 74, y: 34, lat: -16.804, lng: 179.324 },
     description: 'Award-winning eco-luxury resort founded by legendary oceanographer Jean-Michel Cousteau. World-class scuba diving on the Namena Marine Reserve with resident marine biologists, organic farm-to-table cuisine.',
-    image: HERO_IMAGE,
+    image: accSavusavuBayImg,
     priceLevel: '$$$$',
     priceEstimate: 'FJD $1,650 - $2,800 / night',
     rating: 5.0,
@@ -188,7 +232,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Wailoaloa Beach, Nadi',
     coordinates: { x: 30, y: 55, lat: -17.765, lng: 177.426 },
     description: 'Popular beachfront hub on Wailoaloa beach, just 15 minutes from Nadi International Airport. Clean modern self-contained apartments and lively beachfront deck featuring nightly Polynesian fire dancers.',
-    image: DINING_IMAGE,
+    image: accWailoaloaNadiImg,
     priceLevel: '$$',
     priceEstimate: 'FJD $140 - $280 / night',
     rating: 4.4,
@@ -212,7 +256,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     locationName: 'Matei, Taveuni Island',
     coordinates: { x: 88, y: 28, lat: -16.698, lng: 179.882 },
     description: 'Private clifftop holiday villas perched high above the Somosomo Strait with panoramic views across the rainbow reef. Self-catering kitchens, private plunge pools, and private boat charters.',
-    image: HERO_IMAGE,
+    image: accTaveuniStraitImg,
     priceLevel: '$$$',
     priceEstimate: 'FJD $490 - $980 / night',
     rating: 4.8,
@@ -239,7 +283,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     locationName: 'Port Denarau Marina',
     coordinates: { x: 28, y: 56, lat: -17.771, lng: 177.378 },
     description: 'Fiji\'s celebrated traditional restaurant at Port Denarau. Famous for traditional Kokoda (raw walu marinated in fresh lime juice, coconut milk, diced tomato, chili, and coriander), Lovo platters, and Rourou leaves simmered in coconut cream.',
-    image: DINING_IMAGE,
+    image: foodKokodaImg,
     cuisineType: 'Authentic Fijian (iTaukei & Indo-Fijian)',
     signatureDishes: ['Fresh Walu Kokoda in Coconut Shell', 'Lovo Pork & Taro Leaf Rourou', 'Cassava Chips with Chili Aioli', 'Vudi Vakasoso (Banana Dessert)'],
     priceLevel: '$$',
@@ -263,7 +307,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     locationName: 'Ro Ro Reef, Mamanucas',
     coordinates: { x: 21, y: 53, lat: -17.794, lng: 177.102 },
     description: 'World-famous two-level floating paradise platform surrounded by turquoise waters and barrier reef. Serves authentic Italian woodfired pizzas, international cocktails, sundeck daybeds, and guest DJs.',
-    image: REEF_IMAGE,
+    image: foodCloud9PizzaImg,
     cuisineType: 'Italian Woodfired Pizza & Craft Cocktails',
     signatureDishes: ['Signature Diavola Chili Pizza', 'Tropical Coconut Mojito', 'Cloud 9 Spritz'],
     priceLevel: '$$$',
@@ -288,7 +332,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     locationName: 'Warwick Fiji, Coral Coast',
     coordinates: { x: 44, y: 78, lat: -18.212, lng: 177.728 },
     description: 'Voted one of Fiji\'s top seafood dining experiences, situated on its own private islet. Dine with your toes in the sand listening to gentle reef waves while enjoying freshly caught yellowfin tuna and mud crab.',
-    image: DINING_IMAGE,
+    image: foodWickedWaluImg,
     cuisineType: 'Pacific Seafood & Chargrill',
     signatureDishes: ['Fresh Mud Crab in Garlic Butter', 'Pan-seared Coral Trout', 'Grilled Rock Lobster Tail'],
     priceLevel: '$$$$',
@@ -312,7 +356,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     locationName: 'Martintar, Nadi',
     coordinates: { x: 32, y: 53, lat: -17.788, lng: 177.442 },
     description: 'Beloved local and traveler hotspot run by Tu and his family. Famous for oversized fish and chips using fresh local mahi-mahi, authentic Indo-Fijian goat curries with warm roti, and homemade tropical juices.',
-    image: DINING_IMAGE,
+    image: foodTusPlaceImg,
     cuisineType: 'Local Fijian, Indo-Fijian & Seafood',
     signatureDishes: ['Crispy Beer Battered Mahi-Mahi', 'Slow-cooked Goat Curry with Dhal & Roti', 'Papaya Lime Smoothie'],
     priceLevel: '$',
@@ -335,7 +379,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     locationName: 'Victoria Parade, Suva',
     coordinates: { x: 67, y: 73, lat: -18.148, lng: 178.428 },
     description: 'The heartbeat of Suva\'s weekend nightlife. Multiple bar zones featuring live local reggae and Pacific fusion bands in the courtyard, followed by high-energy club anthems with top Fijian DJs.',
-    image: DINING_IMAGE,
+    image: foodSuvaNightlifeImg,
     cuisineType: 'Cocktails, Fiji Bitter & Bar Bites',
     signatureDishes: ['Fiji Gold & Fiji Bitter on tap', 'Island Spiced Rum Punch', 'Spicy BBQ Chicken Wings'],
     priceLevel: '$$',
@@ -361,7 +405,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Nadi International Airport',
     coordinates: { x: 33, y: 51, lat: -17.755, lng: 177.443 },
     description: 'Air-conditioned modern coaches and private vans operating 24/7 directly from Nadi International Airport arrivals hall to all Denarau resorts, Coral Coast hotels, and Suva.',
-    image: HERO_IMAGE,
+    image: transNadiAirportImg,
     schedule: 'Departs continuously with international flight arrivals (every 30 mins)',
     fareEstimate: 'FJD $25 Denarau / FJD $55 Coral Coast / FJD $95 Suva',
     bookingTip: 'Book upon arrival at the tourist transport counter or pre-book for a personalized welcome shell lei.',
@@ -381,7 +425,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Port Denarau Marina',
     coordinates: { x: 28, y: 56, lat: -17.771, lng: 177.378 },
     description: 'High-speed modern air-conditioned catamarans with viewing decks linking Port Denarau to 20+ islands in the Mamanucas and Yasawas (Yasawa Flyer).',
-    image: HERO_IMAGE,
+    image: transSouthSeaCatamaranImg,
     schedule: 'Mamanuca departures: 9:00 AM, 12:15 PM, 3:15 PM. Yasawa Flyer: 8:45 AM daily.',
     fareEstimate: 'FJD $140 - $280 one way depending on island distance',
     bookingTip: 'Get the "Bula Pass" for multi-day hop-on hop-off travel between Yasawa islands.',
@@ -401,7 +445,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Queens Road (Nadi - Suva)',
     coordinates: { x: 50, y: 70, lat: -18.150, lng: 178.000 },
     description: 'The affordable, scenic way to travel between Nadi and Suva along the Queens Highway via the Coral Coast. Modern air-conditioned coaches stopping at major resorts, towns, and junctions.',
-    image: VILLAGE_IMAGE,
+    image: transFijiCoachBusImg,
     schedule: 'Departs Nadi & Suva hourly between 6:00 AM and 6:30 PM',
     fareEstimate: 'FJD $22.50 Nadi to Suva (One Way)',
     bookingTip: 'Buy a disposable bus card at bus station counters as cash is not accepted onboard buses under Fiji law.',
@@ -420,7 +464,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Nadi Airport Domestic Terminal',
     coordinates: { x: 33, y: 51, lat: -17.755, lng: 177.443 },
     description: 'Scheduled twin-otter and ATR flights connecting Nadi and Suva to Savusavu (Vanua Levu), Taveuni (Matei), Kadavu (Vunisea), and Rotuma. Spectacular bird\'s-eye views over barrier reefs.',
-    image: HERO_IMAGE,
+    image: transFijiLinkPlaneImg,
     schedule: 'Daily multiple frequencies to Suva, Savusavu, and Taveuni',
     fareEstimate: 'FJD $160 - $350 one way',
     bookingTip: 'Check baggage weight allowances carefully on Twin Otter flights (15kg checked + 5kg cabin).',
@@ -439,6 +483,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Nadi, Denarau, Suva & Lautoka',
     coordinates: { x: 31, y: 54, lat: -17.770, lng: 177.430 },
     description: 'Official metered yellow taxis in Nadi and Suva. Look for yellow registration plates starting with "LT" or "LH". Fixed rates apply for airport pickups with surcharge after 10 PM.',
+    image: transNadiTaxiImg,
     schedule: 'Available 24/7 at airport ranks, taxi stands, and resort lobbies',
     fareEstimate: 'Flagfall FJD $5.00 (Airport) / FJD $2.00 (Town); approx FJD $25 Nadi to Denarau',
     bookingTip: 'Always request the driver turn on the meter ("Mita kerekere") or agree on the price before boarding.',
@@ -457,6 +502,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     locationName: 'Natovi Jetty, Tailevu',
     coordinates: { x: 72, y: 54, lat: -17.650, lng: 178.600 },
     description: 'Roll-on roll-off passenger and vehicle ferry service linking Viti Levu (Natovi Jetty) to Nabouwalu (Vanua Levu) and Buresala (Ovalau / Levuka historical town). Includes connecting bus from Suva.',
+    image: transOvalauFerryImg,
     schedule: 'Daily departures linking Suva bus terminal to Vanua Levu',
     fareEstimate: 'FJD $55 - $75 per adult (Bus + Ferry combined)',
     bookingTip: 'Reserve 48 hours in advance during school holidays and festive seasons.',
@@ -478,7 +524,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Natadola, Coral Coast',
     coordinates: { x: 32, y: 68, lat: -18.005, lng: 177.315 },
     description: 'Widely praised as mainland Fiji\'s finest white-sand beach. Crystal turquoise waters safe for swimming at all tides, rolling shore break for body surfing, and beachside horse riding with local villagers.',
-    image: REEF_IMAGE,
+    image: attrNatadolaBeachImg,
     priceLevel: 'Free',
     rating: 4.9,
     reviewsCount: 1120,
@@ -495,7 +541,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Bouma, Taveuni Island',
     coordinates: { x: 91, y: 27, lat: -16.820, lng: 179.910 },
     description: 'Spectacular protected rainforest sanctuary managed by the local indigenous community. Features three cascading waterfalls with deep volcanic swimming pools surrounded by giant ferns and tropical birds.',
-    image: VILLAGE_IMAGE,
+    image: attrBoumaFallsImg,
     priceLevel: '$',
     priceEstimate: 'FJD $30 park entry fee (directly funds Bouma village school & clinic)',
     rating: 4.9,
@@ -513,7 +559,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Kulukulu, Sigatoka',
     coordinates: { x: 36, y: 74, lat: -18.165, lng: 177.495 },
     description: 'Fiji\'s first National Park and a UNESCO tentative world heritage site. Parabolic sand dunes towering up to 60 meters high holding 2,600-year-old Lapita archaeological pottery fragments and mahogany forest trails.',
-    image: HERO_IMAGE,
+    image: attrSigatokaDunesImg,
     priceLevel: '$',
     priceEstimate: 'FJD $15 entry fee',
     rating: 4.7,
@@ -531,7 +577,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Sabeto Valley, Nadi',
     coordinates: { x: 34, y: 48, lat: -17.701, lng: 177.495 },
     description: 'Nestled in the shadows of the Sleeping Giant mountain ridge, this 20-hectare paradise was originally founded by actor Raymond Burr. Showcases over 2,000 species of exotic Asian orchids, Cattleya hybrids, lily ponds, and boardwalks through native rainforest.',
-    image: VILLAGE_IMAGE,
+    image: attrSleepingGiantImg,
     priceLevel: '$$',
     priceEstimate: 'FJD $25 adult / FJD $12.50 child (includes iced tropical punch)',
     rating: 4.8,
@@ -548,7 +594,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Southern End, Nadi Town',
     coordinates: { x: 31, y: 56, lat: -17.808, lng: 177.417 },
     description: 'The largest Hindu temple in the Southern Hemisphere. Features vibrant Dravidian gopuram towers hand-carved and painted by master temple artisans from South India, dedicated to Lord Murugan.',
-    image: CULTURE_IMAGE,
+    image: attrNadiTempleImg,
     priceLevel: '$',
     priceEstimate: 'FJD $5 entry fee (includes sarong loan)',
     rating: 4.6,
@@ -570,7 +616,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     locationName: 'Ovalau Island, Lomaiviti',
     coordinates: { x: 76, y: 55, lat: -17.683, lng: 178.833 },
     description: 'Fiji\'s 19th-century colonial capital and a rare surviving Pacific maritime port town. Preserves timber shopfronts along Beach Street, the 1874 Deed of Cession stone monument, and Sacred Heart Church.',
-    image: HERO_IMAGE,
+    image: attrLevukaPortImg,
     priceLevel: 'Free',
     rating: 4.8,
     reviewsCount: 220,
@@ -588,7 +634,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     locationName: 'Pacific Harbour, Coral Coast',
     coordinates: { x: 56, y: 76, lat: -18.235, lng: 178.078 },
     description: 'The world-famous cage-free bull shark dive in a protected marine sanctuary. Certified divers witness up to eight species of sharks, including massive bull sharks, tiger sharks, nurse sharks, and hundreds of giant trevally in crystal visibility.',
-    image: REEF_IMAGE,
+    image: actBeqaSharkDiveImg,
     duration: 'Full Day (2 Dives)',
     fitnessLevel: 'Moderate',
     equipmentProvided: true,
@@ -612,7 +658,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     locationName: 'Tavarua Barrier Reef, Mamanucas',
     coordinates: { x: 22, y: 56, lat: -17.854, lng: 177.202 },
     description: 'Ride the world\'s most legendary left-hand reef break. Boat charters depart daily from Port Denarau and Namotu/Tavarua with professional surf guides assessing tide, wind, and swell conditions.',
-    image: REEF_IMAGE,
+    image: actCloudbreakSurfImg,
     duration: 'Half Day (4 - 5 Hours)',
     fitnessLevel: 'Challenging',
     equipmentProvided: false,
@@ -635,7 +681,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     locationName: 'Sigatoka Valley ("The Salad Bowl")',
     coordinates: { x: 40, y: 72, lat: -18.120, lng: 177.530 },
     description: 'Cruise deep into the interior of Viti Levu aboard custom safari jet boats. Visit an authentic non-commercial village, take part in an ancient kava welcoming sevusevu ceremony, and dance the traditional meke.',
-    image: CULTURE_IMAGE,
+    image: actSigatokaRiverImg,
     duration: 'Half Day (4.5 Hours)',
     fitnessLevel: 'Easy',
     equipmentProvided: true,
@@ -658,7 +704,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     locationName: 'Lavena Point, Taveuni Island',
     coordinates: { x: 93, y: 29, lat: -16.885, lng: 179.940 },
     description: 'Breathtaking 5km coastal trail hugging volcanic black sand and white sand beaches, crossing suspension bridges, and ending with a refreshing swim up a dramatic gorge between twin waterfalls.',
-    image: VILLAGE_IMAGE,
+    image: actLavenaWalkImg,
     duration: '3.5 - 4 Hours',
     fitnessLevel: 'Moderate',
     equipmentProvided: false,
@@ -681,7 +727,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     locationName: 'Tivua Island, Mamanucas',
     coordinates: { x: 26, y: 48, lat: -17.600, lng: 177.360 },
     description: 'Set sail on the historic tall ship "Ra Marama" or luxury catamaran to private Tivua Island. Includes guided glass-bottom boat tour, coral propagation nursery, kayaking, buffet lunch, and kava ceremony.',
-    image: HERO_IMAGE,
+    image: actTivuaSailingImg,
     duration: '7 Hours (10:00 AM - 5:00 PM)',
     fitnessLevel: 'Easy',
     equipmentProvided: true,
@@ -707,7 +753,7 @@ export const EVENTS_DATA: EventItem[] = [
     locationName: 'Port Denarau Waterfront Stage',
     coordinates: { x: 28, y: 56, lat: -17.771, lng: 177.378 },
     description: 'Weekly spectacular cultural performance featuring authentic warrior meke war dances, fire knife spinning, harmony singing by choir troupes, and artisan coconut weaving demonstrations.',
-    image: CULTURE_IMAGE,
+    image: eventDenarauSunsetImg,
     datePeriod: 'today',
     dateDisplay: 'Tonight · 6:30 PM - 8:30 PM',
     venue: 'Marina Amphitheatre, Port Denarau',
@@ -726,7 +772,7 @@ export const EVENTS_DATA: EventItem[] = [
     locationName: 'Suva Seafront Promenade',
     coordinates: { x: 67, y: 72, lat: -18.140, lng: 178.430 },
     description: 'Vibrant outdoor culinary gathering with over 40 stalls serving piping hot Kokoda, Lovo pork buns, lamb palau, rotis, freshly pressed sugarcane juice, and live acoustic music by local indie bands.',
-    image: DINING_IMAGE,
+    image: eventSuvaMarketImg,
     datePeriod: 'weekend',
     dateDisplay: 'This Friday & Saturday · 5:00 PM - 10:00 PM',
     venue: 'My Suva Picnic Park & Seafront',
@@ -744,7 +790,7 @@ export const EVENTS_DATA: EventItem[] = [
     locationName: 'Lawaqa Park, Sigatoka',
     coordinates: { x: 38, y: 73, lat: -18.150, lng: 177.510 },
     description: 'The rugby capital of Fiji comes alive! Experience the world-renowned high-octane 7s rugby featuring Olympic champions, international invitational teams, and electrifying crowd anthems.',
-    image: HERO_IMAGE,
+    image: eventRugby7sImg,
     datePeriod: 'month',
     dateDisplay: 'October 15 - 18 · Full Day Matches',
     venue: 'Lawaqa Park Stadium, Sigatoka',
@@ -780,7 +826,7 @@ export const EVENTS_DATA: EventItem[] = [
     locationName: 'Malolo Lailai Island',
     coordinates: { x: 24, y: 53, lat: -17.769, lng: 177.195 },
     description: 'The South Pacific\'s premier international sailing celebration. Brings together cruising yachts and catamarans from across the globe for island races, pirate-themed beach parties, and hog roasts.',
-    image: REEF_IMAGE,
+    image: eventMomiLagoonImg,
     datePeriod: 'month',
     dateDisplay: 'Mid-Month Regatta Week',
     venue: 'Musket Cove Island Resort & Marina',
@@ -798,7 +844,7 @@ export const EVENTS_DATA: EventItem[] = [
     locationName: 'Prince Charles Park, Nadi',
     coordinates: { x: 32, y: 55, lat: -17.795, lng: 177.420 },
     description: 'Week-long celebration in Nadi raising funds for local charities. Showcases Miss Bula pageants, agricultural shows, food alleys, and traditional Fijian and Indian cultural dance routines.',
-    image: VILLAGE_IMAGE,
+    image: eventNadiMarketImg,
     datePeriod: 'upcoming',
     dateDisplay: 'Coming Next Month',
     venue: 'Prince Charles Park, Nadi Town',
@@ -870,7 +916,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     locationName: 'Vuda Point, between Nadi and Lautoka',
     coordinates: { x: 30, y: 50, lat: -17.698, lng: 177.399 },
     description: 'Believed in oral history to be the very first settlement founded in Fiji by Chief Lutunasobasoba and his voyaging canoes after sailing across the Pacific thousands of years ago.',
-    image: CULTURE_IMAGE,
+    image: villageViseiseiImg,
     history: 'The ancestral landing site of the indigenous Fijian people. Home to the high chiefs of the Vuda confederacy, including several past Presidents and Prime Ministers of Fiji.',
     culturalSignificance: 'Regarded as the "Cradle of Fiji". Houses a royal monument, historic Methodist church, and handcraft artisan women\'s cooperative.',
     chiefProtocol: 'Respectful entrance through the visitor reception. The village chief\'s residence faces the sacred central green (rara).',
@@ -912,7 +958,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     locationName: 'Sigatoka Valley ("The Salad Bowl")',
     coordinates: { x: 39, y: 71, lat: -18.080, lng: 177.520 },
     description: 'Renowned throughout the South Pacific for keeping alive the 3,000-year-old Lapita ceramic pottery techniques, using clay dug from the banks of the Sigatoka River and glazed with natural tree resin.',
-    image: VILLAGE_IMAGE,
+    image: DINING_IMAGE,
     history: 'Descendants of ancient Lapita voyagers who have preserved earthen pit firing without modern pottery wheels for millennia.',
     culturalSignificance: 'Only a few villages in Fiji still possess the spiritual and technical knowledge to fire Lapita cooking pots, bowls, and kava water vessels (dari).',
     chiefProtocol: 'Turaga ni Koro welcome ceremony followed by demonstration in the open community bure.',
@@ -953,7 +999,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     locationName: 'Dawasamu, Tailevu North Coast',
     coordinates: { x: 73, y: 52, lat: -17.610, lng: 178.580 },
     description: 'Tranquil coastal eco-village pioneering marine conservation. Custodians of sacred Moon Reef (Makutu), where a resident pod of over 100 playful spinner dolphins gathers daily inside the reef lagoon.',
-    image: REEF_IMAGE,
+    image: villageDolphinsImg,
     history: 'A proud fishing community that self-imposed a marine protected tabu zone to protect the sacred spinner dolphin breeding waters and rebuild coral fisheries.',
     culturalSignificance: 'The dolphins are deeply connected to village lineage and ancestral totems. The community runs homestays that fund the village scholarship fund.',
     chiefProtocol: 'Formal sevusevu presented in the central village hall prior to boarding the community boat.',
@@ -994,7 +1040,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     locationName: 'Somosomo Strait, Taveuni Island',
     coordinates: { x: 87, y: 31, lat: -16.780, lng: 179.970 },
     description: 'The royal seat of the Tui Cakau, one of Fiji\'s three highest paramount chiefs. Located along the scenic Somosomo Strait right near the 180-degree International Date Line meridian.',
-    image: CULTURE_IMAGE,
+    image: villageDatelineTaveuniImg,
     history: 'Capital of the ancient Tovata confederacy. Highly influential in the shaping of modern Fiji and the arrival of early Christian missionaries.',
     culturalSignificance: 'Epicenter of Cakaudrove culture, famous for distinctive meke choreography, royal protocols, and traditional mats.',
     chiefProtocol: 'Strict ceremonial respect: only accredited visitors accompanied by a local elder may approach the paramount chief\'s compound.',
