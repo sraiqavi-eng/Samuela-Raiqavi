@@ -204,7 +204,7 @@ export async function createFijiTripSpreadsheet(
   // Populate Fiji Budget & Expenses template
   const budgetRows = [
     ['Expense Item', 'Category', 'Target Budget (FJD)', 'Actual Spent (FJD)', 'Payment Method', 'Notes'],
-    ['Resort Accommodation (Total)', 'Accommodation', 7500, 7200, 'FIJI HAPS In-App', 'Likuliku Lagoon Overwater Bure'],
+    ['Resort Accommodation (Total)', 'Accommodation', 7900, 7560, 'FIJI HAPS In-App', 'Likuliku Lagoon Resort Bure'],
     ['Island Hopping & Diving Charters', 'Activities', 1500, 1200, 'FIJI HAPS In-App', 'Cloud 9 + Manta Ray Snorkel'],
     ['Fiji Village Sevusevu Gift (Kava Waka)', 'Cultural', 150, 100, 'Cash (FJD)', 'Half-kilo dried waka roots for Chief'],
     ['Local Dining & Fresh Seafood', 'Dining', 900, 650, 'Card / Cash', 'Kokoda, grilled mahi-mahi, lovo feast'],
@@ -307,7 +307,7 @@ EXPERIENCE DETAILS:
 
 FINANCIAL SUMMARY:
 - Total Amount       : FJD $${booking.totalPriceFjd.toLocaleString()}
-- Payment Method     : ${booking.paymentMethod === 'pay_on_arrival' ? 'Pay upon Check-in in Fiji' : 'Paid & Guaranteed in Full via FIJI HAPS'}
+- Payment Method     : ${booking.paymentMethod === 'pay_on_arrival' ? 'Pay upon Check-in in Fiji' : booking.paymentMethod === 'deposit_online_balance_arrival' ? `30% Deposit Paid Online (FJD $${booking.depositAmountFjd.toLocaleString()}) · Balance Due on Arrival: FJD $${booking.balanceDueFjd.toLocaleString()}` : 'Paid & Guaranteed in Full via FIJI HAPS'}
 
 LEAD GUEST DETAILS:
 - Full Name          : ${booking.guestInfo.fullName}

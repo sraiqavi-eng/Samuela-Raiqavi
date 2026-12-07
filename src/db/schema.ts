@@ -39,12 +39,12 @@ export const ownerBankAccounts = pgTable('owner_bank_accounts', {
   settlementCurrency: text('settlement_currency').default('FJD').notNull(),
   payoutFrequency: text('payout_frequency').notNull(),
   status: text('status').default('active').notNull(),
-  takeRatePercentage: integer('take_rate_percentage').default(15).notNull(),
+  takeRatePercentage: integer('take_rate_percentage').default(10).notNull(),
   totalPayoutsReceivedFjd: integer('total_payouts_received_fjd').default(0).notNull(),
   lastTransferDate: timestamp('last_transfer_date').defaultNow().notNull(),
 });
 
-// Confirmed bookings and 15% owner payout ledger
+// Confirmed bookings and 10% owner payout ledger
 export const bookings = pgTable('bookings', {
   id: serial('id').primaryKey(),
   externalId: text('external_id').notNull().unique(),

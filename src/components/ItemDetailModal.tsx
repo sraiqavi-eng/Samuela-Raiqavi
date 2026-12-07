@@ -115,9 +115,9 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
           {/* Price, Rating, and Quick Action Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              {item.priceEstimate && (
+              {(item.priceEstimate || ('fareEstimate' in item && item.fareEstimate)) && (
                 <div className="text-sm font-extrabold text-emerald-700">
-                  {item.priceEstimate}
+                  {item.priceEstimate || ('fareEstimate' in item ? item.fareEstimate : '')}
                 </div>
               )}
               {item.rating && (
@@ -282,7 +282,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 Book This {item.category === 'accommodation' ? 'Stay' : item.category === 'food' ? 'Table' : 'Experience'} Directly
               </h5>
               <p className="text-[11px] text-teal-100/80">
-                Official e-Ticket issued instantly · Pay online or on arrival in Fiji.
+                Official e-Ticket issued instantly · Pay in full or 30% deposit online.
               </p>
             </div>
             <button

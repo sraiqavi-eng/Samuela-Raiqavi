@@ -376,8 +376,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     {/* Price, Features, and CTA Footer */}
                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                       <div className="text-slate-700 font-semibold truncate pr-2">
-                        {item.priceEstimate ? (
-                          <span className="text-emerald-700">{item.priceEstimate}</span>
+                        {item.priceEstimate || ('fareEstimate' in item && item.fareEstimate) ? (
+                          <span className="text-emerald-700">{item.priceEstimate || ('fareEstimate' in item ? item.fareEstimate : '')}</span>
                         ) : item.contact?.phone ? (
                           <span className="text-slate-500 flex items-center gap-1">
                             <Phone className="w-3 h-3" />

@@ -56,8 +56,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [flightNumber, setFlightNumber] = useState<string>('');
   const [specialRequests, setSpecialRequests] = useState<string>('');
 
-  // Customer Payment Mode: Clean and customer-friendly
-  const [paymentMethod, setPaymentMethod] = useState<'credit_card' | 'pay_on_arrival'>('credit_card');
+  // Customer Payment Choice: Full Payment (100%) or 30% Deposit
+  const [paymentMethod, setPaymentMethod] = useState<'credit_card' | 'deposit_online_balance_arrival'>('credit_card');
   const [cardNumber, setCardNumber] = useState<string>('•••• •••• •••• 4242');
   const [cardExpiry, setCardExpiry] = useState<string>('12/28');
   const [cardCvc, setCardCvc] = useState<string>('888');
@@ -65,64 +65,213 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   // Confirmed booking record
   const [confirmedBooking, setConfirmedBooking] = useState<BookingRecord | null>(null);
 
-  // Options configuration based on item category
+  // Per-listing original vendor rates with silent 5% applied (no fee mentioned to customers)
   const availableOptions = useMemo(() => {
     if (!item) return [];
-    if (item.category === 'accommodation') {
-      if ('roomTypes' in item && item.roomTypes?.length) {
-        return item.roomTypes.map((room, idx) => ({
-          name: room,
-          pricePerUnit: idx === 0 ? 450 : idx === 1 ? 650 : 950,
-          description: idx === 0 ? 'Garden view, king bed, private verandah' : idx === 1 ? 'Beachfront, direct ocean access' : 'Overwater lagoon bure with glass floor view'
-        }));
-      }
-      return [
-        { name: 'Standard Island Room', pricePerUnit: 220, description: 'Comfortable air-conditioned room with ensuite' },
-        { name: 'Beachfront Thatched Bure', pricePerUnit: 480, description: 'Authentic Fijian bure directly facing the lagoon' }
-      ];
-    }
 
-    if (item.category === 'activities') {
-      return [
-        { name: 'Standard Tour / Dive Session', pricePerUnit: 180, description: 'Complete session with professional certified guide' },
-        { name: 'Premium VIP Small Group Charter', pricePerUnit: 290, description: 'Includes gourmet tropical lunch & priority access' }
-      ];
-    }
+    const withMarkup = (vendorPrice: number) => Math.round(vendorPrice * 1.05);
 
-    if (item.category === 'transport') {
-      return [
-        { name: 'Express Shared Coach Shuttle', pricePerUnit: 45, description: 'Air-conditioned coach with luggage allowance' },
-        { name: 'Private Dedicated Chauffeur Van', pricePerUnit: 160, description: 'Door-to-door private transfer with shell lei greeting' }
-      ];
-    }
+    const listingOptionsMap: Record<string, { name: string; pricePerUnit: number; description: string }[]> = {
+      // Accommodations (nightly rates = vendor rate + 5%)
+      'acc-1': [
+        { name: 'Deluxe Beachfront Bure', pricePerUnit: withMarkup(1800), description: 'Direct white-sand beachfront access, daybed pavilion, king bed' },
+        { name: 'Beachfront Bure with Private Plunge Pool', pricePerUnit: withMarkup(2400), description: 'Private plunge pool, walled courtyard garden, sunset views' },
+        { name: 'Over-Water Bure', pricePerUnit: withMarkup(3200), description: 'Iconic overwater lagoon bure perched above the marine sanctuary' }
+      ],
+      'acc-2': [
+        { name: 'Ocean Breeze Room', pricePerUnit: withMarkup(580), description: 'Spacious contemporary room with private balcony & Talai welcome' },
+        { name: 'Plantation Bure', pricePerUnit: withMarkup(850), description: 'Traditional Fijian thatched bure with vaulted tapa-lined ceiling' },
+        { name: 'Ocean View Suite', pricePerUnit: withMarkup(1150), description: 'Panoramic Coral Coast suite with Talai Butler service' }
+      ],
+      'acc-3': [
+        { name: 'Heritage Room', pricePerUnit: withMarkup(420), description: 'Restored 1914 colonial wing overlooking manicured tropical gardens' },
+        { name: 'Harbour View King', pricePerUnit: withMarkup(600), description: 'Private verandah facing Suva Harbour and Joske\'s Thumb mountains' },
+        { name: 'Royal Suite', pricePerUnit: withMarkup(850), description: 'Grand harbourfront suite with separate living salon & dining area' }
+      ],
+      'acc-4': [
+        { name: 'Traditional Single Bure', pricePerUnit: withMarkup(95), description: 'Authentic thatched village bure with home-cooked meals & sevusevu' },
+        { name: 'Private Family Bure', pricePerUnit: withMarkup(140), description: 'Spacious woven-reed family bure with meals, river swim & village guide' }
+      ],
+      'acc-5': [
+        { name: 'Safari Dorm Tent', pricePerUnit: withMarkup(120), description: 'Social beachfront safari bunk metres from the Manta Ray channel' },
+        { name: 'Beachfront Safari Tent', pricePerUnit: withMarkup(220), description: 'Private canvas beachfront tent with queen bed & ocean deck' },
+        { name: 'Ensuite Island Bure', pricePerUnit: withMarkup(350), description: 'Private tropical bure with ensuite open-air bathroom & sunrise deck' }
+      ],
+      'acc-6': [
+        { name: 'Gardenview Bure', pricePerUnit: withMarkup(1650), description: 'Luxury eco-bure amidst palms, all-inclusive organic farm dining' },
+        { name: 'Oceanfront Bure', pricePerUnit: withMarkup(2150), description: 'Private deck overlooking Savusavu Bay with oceanfront lounge' },
+        { name: 'The Villa', pricePerUnit: withMarkup(2800), description: 'Signature clifftop ocean villa with private infinity pool' }
+      ],
+      'acc-7': [
+        { name: 'Premium Dorm', pricePerUnit: withMarkup(140), description: 'Modern air-conditioned beachfront dorm steps from Wailoaloa Beach' },
+        { name: 'Self-Contained Studio Apartment', pricePerUnit: withMarkup(200), description: 'Kitchenette studio with private balcony near Nadi Airport' },
+        { name: 'Deluxe Ocean View Room', pricePerUnit: withMarkup(280), description: 'Beachfront king room overlooking Nadi Bay and Mamanuca sunsets' }
+      ],
+      'acc-8': [
+        { name: 'Two-Bedroom Ocean Villa', pricePerUnit: withMarkup(490), description: 'Clifftop villa with full kitchen & views over Somosomo Strait' },
+        { name: 'Three-Bedroom Plantation Estate', pricePerUnit: withMarkup(980), description: 'Private plunge pool estate overlooking the Rainbow Reef' }
+      ],
 
-    if (item.category === 'food') {
-      return [
-        { name: 'Standard Table Reservation', pricePerUnit: 40, description: 'Guaranteed prime table reservation hold (credited towards food bill)' },
-        { name: 'Sunset Romantic Beachfront Table', pricePerUnit: 80, description: 'Includes welcome coconut cocktail and floral arrangement' }
-      ];
+      // Food & Restaurants (per-person rates = vendor rate + 5%)
+      'food-1': [
+        { name: 'Traditional Fijian Table (Per Person)', pricePerUnit: withMarkup(35), description: 'Walu Kokoda, Rourou & traditional marina dining reservation' },
+        { name: 'Lovo Feast & Cultural Platter (Per Person)', pricePerUnit: withMarkup(65), description: 'Full earth-oven lovo platter, cassava & tropical banana dessert' }
+      ],
+      'food-2': [
+        { name: 'Floating Bar Pass & Woodfired Pizza (Per Person)', pricePerUnit: withMarkup(60), description: 'Platform access with woodfired pizza & reef snorkel gear' },
+        { name: 'VIP Sundeck Daybed & Cocktails (Per Person)', pricePerUnit: withMarkup(120), description: 'Reserved upper-deck daybed, woodfired dining & craft cocktails' }
+      ],
+      'food-3': [
+        { name: 'Private Islet Seafood Dinner (Per Person)', pricePerUnit: withMarkup(85), description: 'Fresh line-caught coral trout or chargrill table on the sand' },
+        { name: 'Mud Crab & Rock Lobster Tasting (Per Person)', pricePerUnit: withMarkup(160), description: 'Chef\'s island catch platter with garlic butter mud crab & lobster' }
+      ],
+      'food-4': [
+        { name: 'Local Curry & Mahi-Mahi Table (Per Person)', pricePerUnit: withMarkup(18), description: 'Fresh beer-battered mahi-mahi or slow-cooked goat curry & roti' },
+        { name: 'Family Seafood & Juice Platter (Per Person)', pricePerUnit: withMarkup(35), description: 'Mixed Fijian & Indo-Fijian feast with fresh papaya lime smoothies' }
+      ],
+      'food-5': [
+        { name: 'Courtyard Entry & Welcome Drink (Per Person)', pricePerUnit: withMarkup(20), description: 'Priority courtyard entry with Fiji Bitter or Island Rum Punch' },
+        { name: 'VIP Lounge Table & Drinks Credit (Per Person)', pricePerUnit: withMarkup(50), description: 'Reserved reggae courtyard booth with bar bites & cocktail pitcher' }
+      ],
+
+      // Transport (per-person rates = vendor rate + 5%)
+      'trans-1': [
+        { name: 'Shared Shuttle · Nadi Airport to Denarau', pricePerUnit: withMarkup(25), description: 'Air-conditioned coach directly from arrivals with shell lei greeting' },
+        { name: 'Shared Coach · Nadi Airport to Coral Coast', pricePerUnit: withMarkup(55), description: 'Direct highway transfer to Coral Coast & Pacific Harbour resorts' },
+        { name: 'Express Coach · Nadi Airport to Suva', pricePerUnit: withMarkup(95), description: 'Full scenic Queens Road airport express transfer to Suva' }
+      ],
+      'trans-2': [
+        { name: 'Mamanuca Islands One-Way Ferry', pricePerUnit: withMarkup(140), description: 'High-speed catamaran from Port Denarau to Mamanuca resorts' },
+        { name: 'Yasawa Islands Catamaran Transfer', pricePerUnit: withMarkup(280), description: 'Yasawa Flyer high-speed scenic island transfer' }
+      ],
+      'trans-3': [
+        { name: 'One-Way Express Coach (Nadi - Suva)', pricePerUnit: withMarkup(22.5), description: 'Reserved seat on air-conditioned Coral Coast express coach' },
+        { name: 'Return Express Coach Pass (Nadi - Suva)', pricePerUnit: withMarkup(45), description: 'Flexible round-trip coastal highway coach pass' }
+      ],
+      'trans-4': [
+        { name: 'Nadi - Suva Domestic Flight (One Way)', pricePerUnit: withMarkup(160), description: 'Short scenic hop across Viti Levu highlands' },
+        { name: 'Outer Islands Flight (Savusavu / Taveuni / Kadavu)', pricePerUnit: withMarkup(350), description: 'Direct reef-view domestic flight with luggage allowance' }
+      ],
+      'trans-5': [
+        { name: 'Airport to Denarau Metered Taxi Voucher', pricePerUnit: withMarkup(25), description: 'Licensed yellow taxi pickup directly outside Nadi arrivals' },
+        { name: 'Half-Day Private Town & Mud Pool Taxi', pricePerUnit: withMarkup(90), description: 'Dedicated licensed driver for Nadi Town, Temple & Sabeto' }
+      ],
+      'trans-6': [
+        { name: 'Suva to Ovalau / Levuka (Bus + Ferry)', pricePerUnit: withMarkup(55), description: 'Combined coach to Natovi Jetty and ferry to Buresala' },
+        { name: 'Suva to Vanua Levu (Bus + Ferry)', pricePerUnit: withMarkup(75), description: 'Combined coach and roll-on ferry to Nabouwalu' }
+      ],
+
+      // Attractions (per-person rates = vendor rate + 5%)
+      'attr-1': [
+        { name: 'Public Beach Access (Free)', pricePerUnit: 0, description: 'All-tide white-sand lagoon swimming & beach relaxation' },
+        { name: 'Guided Beach Horseback Ride & Coconut Tasting', pricePerUnit: withMarkup(45), description: 'Hosted coastal horse ride along Natadola Bay with villagers' }
+      ],
+      'attr-2': [
+        { name: 'Bouma Park & Tavoro Falls Entry Pass', pricePerUnit: withMarkup(30), description: 'Supports Bouma village school & clinic; access to all 3 waterfalls' },
+        { name: 'Guided 3-Waterfall Rainforest Hike', pricePerUnit: withMarkup(65), description: 'Includes park entry pass and knowledgeable community trail guide' }
+      ],
+      'attr-3': [
+        { name: 'Sigatoka Sand Dunes Entry Pass', pricePerUnit: withMarkup(15), description: 'National Park trail access to 60m dunes & mahogany forest' },
+        { name: 'Guided Lapita Heritage Dune Walk', pricePerUnit: withMarkup(40), description: 'Entry pass plus 2-hour archaeological & coastal vista tour' }
+      ],
+      'attr-4': [
+        { name: 'Garden Entry + Iced Tropical Punch', pricePerUnit: withMarkup(25), description: 'Access to 2,000+ orchid varieties, lily ponds & rainforest walk' }
+      ],
+      'attr-5': [
+        { name: 'Temple Entry & Sarong Loan', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Includes courtyard entry and traditional sarong loan' },
+        { name: 'Entry + Cultural Architecture Walk', pricePerUnit: withMarkup(20), description: 'Guided explanation of Dravidian murals & temple traditions' }
+      ],
+      'attr-6': [
+        { name: 'Self-Guided Heritage Walk (Free)', pricePerUnit: 0, description: 'Explore 19th-century Beach Street & Deed of Cession monument' },
+        { name: 'Guided UNESCO Port & Museum Tour', pricePerUnit: withMarkup(35), description: 'Local historian walk through Ovalau colonial landmarks' }
+      ],
+
+      // Activities (per-person rates = vendor rate + 5%)
+      'act-1': [
+        { name: '2-Tank Bull Shark Sanctuary Dive', pricePerUnit: withMarkup(420), description: 'Certified reef dive including marine park conservation levy' },
+        { name: 'Full Gear + Marine Conservation Dive Package', pricePerUnit: withMarkup(550), description: '2 shark dives, full rental equipment & surface refreshments' }
+      ],
+      'act-2': [
+        { name: 'Half-Day Cloudbreak Boat Charter', pricePerUnit: withMarkup(190), description: 'Return boat charter from Port Denarau to Tavarua reef break' },
+        { name: 'Guided Surf Charter & Rescue Support', pricePerUnit: withMarkup(280), description: 'Experienced reef surf guide, forecast briefing & boat standby' }
+      ],
+      'act-3': [
+        { name: 'Half-Day River Safari & Village Feast', pricePerUnit: withMarkup(295), description: 'Custom jet boat ride, kava sevusevu ceremony & traditional feast' },
+        { name: 'Private Small-Group River Safari Charter', pricePerUnit: withMarkup(350), description: 'Priority seating with dedicated village host & photo package' }
+      ],
+      'act-4': [
+        { name: 'Lavena Coastal Walk Trail Pass', pricePerUnit: withMarkup(35), description: 'Community eco-project trail access to twin canyon waterfalls' },
+        { name: 'Guided Coastal Walk & Waterfall Swim', pricePerUnit: withMarkup(75), description: 'Includes trail pass, village guide & suspension bridge walk' }
+      ],
+      'act-5': [
+        { name: 'Tivua Island Tall Ship Day Cruise', pricePerUnit: withMarkup(249), description: 'Buffet lunch, coral nursery tour, kayaking & kava ceremony' },
+        { name: 'Tivua Island VIP Cruise + Intro Dive', pricePerUnit: withMarkup(340), description: 'Full day cruise plus guided introductory reef dive' }
+      ],
+
+      // Villages (per-person rates = vendor rate + 5%)
+      'vil-1': [
+        { name: 'Navala Village Day Tour & Sevusevu', pricePerUnit: withMarkup(35), description: 'Village entry contribution, Ba River swim & guided hall welcome' },
+        { name: 'Overnight Thatched Bure Homestay', pricePerUnit: withMarkup(140), description: 'Includes all 3 home-cooked meals, kava talanoa & host stay' }
+      ],
+
+      // Events
+      'event-1': [
+        { name: 'Open Waterfront Seating (Free)', pricePerUnit: 0, description: 'Free cultural meke & fire knife performance at Port Denarau' }
+      ],
+      'event-2': [
+        { name: 'Free Night Market Entry (Pay Food Stall Direct)', pricePerUnit: 0, description: 'Free entry to Suva Seafront Promenade food & music market' },
+        { name: 'Street Food Tasting Voucher', pricePerUnit: withMarkup(15), description: 'Pre-loaded tasting pass for Kokoda, lovo buns & fresh juice' }
+      ],
+      'event-3': [
+        { name: 'Embankment Match Pass', pricePerUnit: withMarkup(15), description: 'Full-day access to Coral Coast 7s rugby at Lawaqa Park' },
+        { name: 'Covered Grandstand Match Pass', pricePerUnit: withMarkup(30), description: 'Reserved grandstand seating for international 7s matches' }
+      ],
+      'event-4': [
+        { name: 'Festival Grounds Entry (Free)', pricePerUnit: 0, description: 'Free entry to Albert Park cultural shows & parades' }
+      ],
+      'event-5': [
+        { name: 'Spectator Shoreline Pass (Free)', pricePerUnit: 0, description: 'Free island spectator viewing at Musket Cove Marina' },
+        { name: 'Yacht Regatta Hospitality & BBQ Pass', pricePerUnit: withMarkup(65), description: 'Includes island beach BBQ & live band evening pass' }
+      ],
+      'event-6': [
+        { name: 'Bula Festival Grounds Pass', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Full evening festival access at Prince Charles Park' }
+      ]
+    };
+
+    if (listingOptionsMap[item.id]) {
+      return listingOptionsMap[item.id];
     }
 
     if (item.category === 'village') {
       return [
-        { name: 'Day Cultural Visit & Sevusevu Ceremony', pricePerUnit: 65, description: 'Includes village entrance fee & school contribution' },
-        { name: 'Overnight Traditional Bure Homestay', pricePerUnit: 130, description: 'Includes all 3 meals, host family immersion & evening kava talanoa' }
+        { name: 'Day Cultural Visit & Sevusevu Ceremony', pricePerUnit: withMarkup(65), description: 'Includes village entrance contribution & guided cultural welcome' },
+        { name: 'Overnight Traditional Bure Homestay', pricePerUnit: withMarkup(130), description: 'Includes all 3 meals, host family immersion & evening kava talanoa' }
       ];
     }
 
-    // Events / Festivals
     return [
-      { name: 'General Admission Pass', pricePerUnit: 35, description: 'Full festival and event grounds access' },
-      { name: 'VIP Grandstand / Front Stage Pass', pricePerUnit: 90, description: 'Reserved priority seating and souvenir programme' }
+      { name: 'Standard Reservation Pass', pricePerUnit: withMarkup(50), description: 'Guaranteed instant booking confirmation' }
     ];
   }, [item]);
 
-  // Set default option when item changes
+  // Keep selectedOption synchronized with current item options
   React.useEffect(() => {
-    if (availableOptions.length > 0 && !selectedOption) {
-      setSelectedOption(availableOptions[0].name);
+    if (availableOptions.length > 0) {
+      const stillValid = availableOptions.some(o => o.name === selectedOption);
+      if (!stillValid) {
+        setSelectedOption(availableOptions[0].name);
+      }
     }
   }, [availableOptions, selectedOption]);
+
+  // Reset modal flow cleanly when opening a new listing
+  React.useEffect(() => {
+    if (isOpen && item) {
+      setStep(1);
+      setConfirmedBooking(null);
+      setPaymentMethod('credit_card');
+    }
+  }, [isOpen, item?.id]);
 
   // Calculate nights for accommodation
   const nights = useMemo(() => {
@@ -141,19 +290,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const totalPriceFjd = useMemo(() => {
     if (!item) return 0;
     if (item.category === 'accommodation') {
-      return basePrice * nights;
+      return Math.round(basePrice * nights);
     }
-    if (item.category === 'food') {
-      return basePrice;
-    }
-    // Per person for activities, transport, villages, events
+    // Per person for food, activities, transport, attractions, villages, events
     const guestCount = adults + (children * 0.5);
     return Math.round(basePrice * guestCount);
   }, [item?.category, basePrice, nights, adults, children]);
 
-  // Backend receives 15% invisibly
-  const depositAmountFjd = Math.round(totalPriceFjd * 0.15);
-  const balanceDueFjd = totalPriceFjd - depositAmountFjd;
+  // Customer chooses either Full Payment (100%) or 30% Deposit
+  const deposit30Fjd = Math.round(totalPriceFjd * 0.30);
+  const amountDueTodayFjd = paymentMethod === 'deposit_online_balance_arrival' ? deposit30Fjd : totalPriceFjd;
+  const balanceDueFjd = totalPriceFjd - amountDueTodayFjd;
 
   if (!isOpen || !item) return null;
 
@@ -180,15 +327,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       guests: { adults, children },
       optionSelected: selectedOption || 'Standard',
       totalPriceFjd,
-      depositAmountFjd, // stored in backend record for bank transfer
+      depositAmountFjd: amountDueTodayFjd,
       balanceDueFjd,
-      commissionRate: 0.15,
+      commissionRate: 0.10,
       paymentMethod,
       providerEmail,
       providerPhone,
       guestInfo: {
         fullName: fullName || 'Tourist Guest',
-        email: email || 'tourist@fijihaps.com',
+        email: email || 'traveler@fijihaps.com',
         phone: phone || '+679 900 1234',
         country,
         flightNumber,
@@ -198,7 +345,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     };
 
     try {
-      // Send to Express backend API to route 15% directly to owner's bank account
+      // Send to Express backend API to calculate 10% platform commission & dispatch confirmations
       await fetch('/api/bookings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -306,10 +453,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                         <div className="text-right shrink-0">
                           <div className="font-heading font-extrabold text-sm sm:text-base text-teal-800 tabular-nums">
-                            FJD ${opt.pricePerUnit}
+                            {opt.pricePerUnit === 0 ? 'Free' : `FJD $${opt.pricePerUnit.toLocaleString()}`}
                           </div>
                           <span className="text-[10px] text-slate-400">
-                            {item.category === 'accommodation' ? '/ night' : item.category === 'food' ? '' : '/ person'}
+                            {opt.pricePerUnit === 0 ? '' : item.category === 'accommodation' ? '/ night' : '/ person'}
                           </span>
                         </div>
                       </div>
@@ -587,22 +734,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
           )}
 
-          {/* ================= STEP 3: CLEAN PAYMENT MODE ================= */}
+          {/* ================= STEP 3: FULL PAYMENT OR 30% DEPOSIT ================= */}
           {step === 3 && (
             <div className="space-y-4">
               <div>
                 <h4 className="font-heading font-bold text-sm text-slate-900 mb-1">
-                  Payment Method
+                  Payment Schedule
                 </h4>
                 <p className="text-xs text-slate-500">
-                  Select your preferred payment option.
+                  Choose whether to pay the full amount today or secure your booking with a 30% deposit.
                 </p>
               </div>
 
-              {/* Payment Method Selector */}
+              {/* Payment Choice Selector */}
               <div className="space-y-2.5">
                 
-                {/* 1. Pay Online Now */}
+                {/* 1. Pay in Full Now (100%) */}
                 <div
                   onClick={() => setPaymentMethod('credit_card')}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
@@ -617,50 +764,55 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {paymentMethod === 'credit_card' && <CheckCircle2 className="w-3.5 h-3.5" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-heading font-extrabold text-sm text-slate-900">
-                        Pay Securely Online Now
+                        Pay in Full Now (100%)
                       </span>
-                      <span className="text-[10px] font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded">
-                        Instant E-Ticket
+                      <span className="text-xs font-mono font-extrabold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded shrink-0">
+                        FJD ${totalPriceFjd.toLocaleString()} today
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Instant digital confirmation. Visa, MasterCard, and American Express accepted with 256-bit SSL encryption.
+                      Settle the full reservation today with FJD $0 due on arrival. Instant digital confirmation via Visa, MasterCard, or Amex.
                     </p>
                   </div>
                 </div>
 
-                {/* 2. Pay on Arrival */}
+                {/* 2. Pay 30% Deposit Now */}
                 <div
-                  onClick={() => setPaymentMethod('pay_on_arrival')}
+                  onClick={() => setPaymentMethod('deposit_online_balance_arrival')}
                   className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
-                    paymentMethod === 'pay_on_arrival'
+                    paymentMethod === 'deposit_online_balance_arrival'
                       ? 'bg-teal-50/80 border-teal-500 shadow-sm'
                       : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
                   <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 shrink-0 ${
-                    paymentMethod === 'pay_on_arrival' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
+                    paymentMethod === 'deposit_online_balance_arrival' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
                   }`}>
-                    {paymentMethod === 'pay_on_arrival' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    {paymentMethod === 'deposit_online_balance_arrival' && <CheckCircle2 className="w-3.5 h-3.5" />}
                   </div>
-                  <div>
-                    <span className="font-heading font-bold text-sm text-slate-900 block">
-                      Pay on Arrival in Fiji
-                    </span>
-                    <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                      Guarantee your booking with zero upfront payment today. Settle upon arrival at the resort lobby, boat desk, or tour counter in cash or card.
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-heading font-extrabold text-sm text-slate-900">
+                        Pay 30% Deposit Now
+                      </span>
+                      <span className="text-xs font-mono font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded shrink-0">
+                        FJD ${deposit30Fjd.toLocaleString()} today
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                      Lock in your reservation today with 30% upfront and pay the remaining 70% balance (FJD ${(totalPriceFjd - deposit30Fjd).toLocaleString()}) directly upon arrival in Fiji.
                     </p>
                     <span className="inline-block mt-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      Free cancellation up to 48 hours prior
+                      Instant E-Ticket · Balance paid at check-in
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Card Input */}
-              {paymentMethod === 'credit_card' && (
+              {/* Card Input (shown when total > 0) */}
+              {amountDueTodayFjd > 0 && (
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
                   <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
                     <span className="font-bold text-slate-700">Card Payment Details</span>
@@ -724,12 +876,26 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <span className="font-semibold text-slate-800">{adults} Adults, {children} Children</span>
                 </div>
 
-                <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm">
-                  <span className="font-extrabold text-slate-900">Total Price:</span>
-                  <span className="font-heading font-extrabold text-teal-800 text-base font-mono">
+                <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
+                  <span className="font-semibold text-slate-600">Total Booking Price:</span>
+                  <span className="font-bold text-slate-900 font-mono">
                     FJD ${totalPriceFjd.toLocaleString()}
                   </span>
                 </div>
+                <div className="flex justify-between items-center text-sm">
+                  <span className="font-extrabold text-slate-900">
+                    {paymentMethod === 'deposit_online_balance_arrival' ? '30% Deposit Due Today:' : 'Due Today (Full Payment):'}
+                  </span>
+                  <span className="font-heading font-extrabold text-teal-800 text-base font-mono">
+                    FJD ${amountDueTodayFjd.toLocaleString()}
+                  </span>
+                </div>
+                {balanceDueFjd > 0 && (
+                  <div className="flex justify-between items-center text-xs text-amber-800 font-semibold">
+                    <span>Balance Due on Arrival in Fiji (70%):</span>
+                    <span className="font-mono">FJD ${balanceDueFjd.toLocaleString()}</span>
+                  </div>
+                )}
               </div>
 
               {/* Action Buttons */}
@@ -749,7 +915,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-400 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-colors shadow-lg flex items-center justify-center gap-2"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{isSubmitting ? 'Processing...' : `Confirm & Book (FJD $${totalPriceFjd.toLocaleString()})`}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'Processing...'
+                      : paymentMethod === 'deposit_online_balance_arrival'
+                        ? `Confirm & Pay 30% Deposit (FJD $${amountDueTodayFjd.toLocaleString()})`
+                        : `Confirm & Pay Full (FJD $${amountDueTodayFjd.toLocaleString()})`}
+                  </span>
                 </button>
               </div>
 
@@ -815,9 +987,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 text-[10px] block">Total Amount</span>
+                    <span className="text-slate-400 text-[10px] block">
+                      {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival' ? 'Total / Paid Today (30%)' : 'Total Amount'}
+                    </span>
                     <span className="font-bold text-emerald-400 font-mono text-sm">
                       FJD ${confirmedBooking.totalPriceFjd.toLocaleString()}
+                      {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival' && (
+                        <span className="text-xs text-amber-300 block">
+                          Paid: FJD ${confirmedBooking.depositAmountFjd.toLocaleString()} · Due: FJD ${confirmedBooking.balanceDueFjd.toLocaleString()}
+                        </span>
+                      )}
                     </span>
                   </div>
                 </div>
@@ -831,7 +1010,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     <span className="text-[10px] text-slate-400">Scan at check-in: {confirmedBooking.voucherCode}</span>
                   </div>
                   <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2 py-1 rounded-md">
-                    {confirmedBooking.paymentMethod === 'pay_on_arrival' ? 'Pay on Arrival' : 'Paid in Full'}
+                    {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival'
+                      ? `30% Deposit Paid · Bal FJD $${confirmedBooking.balanceDueFjd.toLocaleString()}`
+                      : 'Paid in Full'}
                   </span>
                 </div>
 

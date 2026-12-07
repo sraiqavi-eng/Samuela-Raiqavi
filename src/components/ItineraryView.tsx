@@ -263,12 +263,24 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             <span className="font-semibold text-slate-800">{booking.guests.adults} Adults, {booking.guests.children} Children</span>
                           </div>
                           
-                          {/* Clean Total for Customer */}
-                          <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-sm">
-                            <span className="font-bold text-slate-900">Total:</span>
-                            <span className="font-extrabold text-teal-800 font-mono text-base">
-                              FJD ${booking.totalPriceFjd.toLocaleString()}
-                            </span>
+                          {/* Clean Total & Payment Status for Customer */}
+                          <div className="pt-2 border-t border-slate-200 space-y-1">
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="font-bold text-slate-900">Total:</span>
+                              <span className="font-extrabold text-teal-800 font-mono text-base">
+                                FJD ${booking.totalPriceFjd.toLocaleString()}
+                              </span>
+                            </div>
+                            {booking.paymentMethod === 'deposit_online_balance_arrival' ? (
+                              <div className="flex justify-between items-center text-[11px] text-amber-800 font-semibold">
+                                <span>30% Deposit Paid: FJD ${booking.depositAmountFjd.toLocaleString()}</span>
+                                <span>Due on arrival: FJD ${booking.balanceDueFjd.toLocaleString()}</span>
+                              </div>
+                            ) : (
+                              <div className="text-right text-[11px] font-semibold text-emerald-700">
+                                {booking.paymentMethod === 'pay_on_arrival' ? 'Pay on Arrival in Fiji' : 'Paid in Full (100%)'}
+                              </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -535,9 +547,19 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <div className="flex justify-between text-emerald-400 pt-0.5 text-xs font-semibold">
                   <span>Payment Status:</span>
                   <span>
-                    {selectedTicketBooking.paymentMethod === 'pay_on_arrival' ? 'Pay upon Check-in in Fiji' : 'Paid & Guaranteed in Full'}
+                    {selectedTicketBooking.paymentMethod === 'pay_on_arrival'
+                      ? 'Pay upon Check-in in Fiji'
+                      : selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival'
+                        ? `30% Deposit Paid (FJD $${selectedTicketBooking.depositAmountFjd.toLocaleString()})`
+                        : 'Paid & Guaranteed in Full'}
                   </span>
                 </div>
+                {selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival' && selectedTicketBooking.balanceDueFjd > 0 && (
+                  <div className="flex justify-between text-amber-300 text-xs font-semibold">
+                    <span>Balance Due on Arrival:</span>
+                    <span className="font-mono">FJD ${selectedTicketBooking.balanceDueFjd.toLocaleString()}</span>
+                  </div>
+                )}
                 <div className="flex justify-between text-slate-400 text-[11px] pt-0.5">
                   <span>Reservation Status:</span>
                   <span className="text-teal-300 font-medium">Instant Confirmed & Guaranteed</span>

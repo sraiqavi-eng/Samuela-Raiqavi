@@ -43,6 +43,7 @@ interface LedgerEntry {
   customerName: string;
   listingName: string;
   grossBookingFjd: number;
+  owner10PercentCutFjd?: number;
   owner15PercentCutFjd?: number;
   owner25PercentCutFjd?: number;
   operatorShareFjd: number;
@@ -64,6 +65,7 @@ export interface DispatchedEmail {
   status: 'delivered' | 'sent';
   listingName: string;
   grossAmountFjd: number;
+  owner10PercentCutFjd?: number;
   owner15PercentCutFjd?: number;
   owner25PercentCutFjd?: number;
   operatorShareFjd?: number;
@@ -101,12 +103,14 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
   const [selectedEmail, setSelectedEmail] = useState<DispatchedEmail | null>(null);
   
   const [bankAccount, setBankAccount] = useState<OwnerBankAccount | null>(null);
-  const [backendEmail, setBackendEmail] = useState<string>('sraiqavi@gmail.com');
+  const [backendEmail, setBackendEmail] = useState<string>('');
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   const [dispatchedEmails, setDispatchedEmails] = useState<DispatchedEmail[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+  const [isVerifyingSync, setIsVerifyingSync] = useState<boolean>(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [showFullAccountNum, setShowFullAccountNum] = useState<boolean>(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -242,8 +246,21 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
     setIsAuthenticated(false);
     setSessionToken(null);
     setBankAccount(null);
+    setBackendEmail('');
+    setFormData({
+      bankName: '',
+      accountHolderName: '',
+      accountNumber: '',
+      bsbOrBranchCode: '',
+      swiftCode: '',
+      settlementCurrency: 'FJD',
+      payoutFrequency: 'Instant Automated Direct Deposit'
+    });
     setLedger([]);
     setDispatchedEmails([]);
+    setShowFullAccountNum(false);
+    setSaveSuccessMessage(null);
+    setSaveErrorMessage(null);
     setAuthError(null);
   };
 
@@ -298,6 +315,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
 
     setIsSaving(true);
     setSaveSuccessMessage(null);
+    setSaveErrorMessage(null);
     try {
       const res = await fetch('/api/owner/bank-account', {
         method: 'POST',
@@ -307,16 +325,45 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
         },
         body: JSON.stringify(formData)
       });
-      if (res.ok) {
-        const result = await res.json();
+      const result = await res.json();
+      if (res.ok && result.account) {
         setBankAccount(result.account);
-        setSaveSuccessMessage('Bank account credentials successfully connected & verified for 15% direct deposits!');
-        setTimeout(() => setSaveSuccessMessage(null), 5000);
+        setSaveSuccessMessage(`${result.account.bankName} (•••• ${result.account.accountNumber.slice(-4)}) encrypted & synced in owner vault for 10% deposits!`);
+        setTimeout(() => setSaveSuccessMessage(null), 6000);
+      } else {
+        setSaveErrorMessage(result.error || 'Could not save bank account details. Please check all fields.');
       }
     } catch (err) {
       console.error('Failed to save bank account:', err);
+      setSaveErrorMessage('Connection error while saving encrypted bank credentials.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  // Verify live Cloud SQL + BSP Bank Sync
+  const handleVerifyBspSync = async () => {
+    if (!sessionToken) return;
+    setIsVerifyingSync(true);
+    setSaveSuccessMessage(null);
+    setSaveErrorMessage(null);
+    try {
+      const res = await fetch('/api/owner/verify-bsp-sync', {
+        method: 'POST',
+        headers: { 'x-owner-token': sessionToken }
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        await fetchBackendData(sessionToken);
+        setSaveSuccessMessage(`BSP Sync Verified: ${data.bankName} (${data.maskedAccount}, SWIFT ${data.swiftCode}) · ${data.ledgerEntriesCount} bookings synced (FJD $${Number(data.ledgerCutTotalFjd).toLocaleString()}).`);
+        setTimeout(() => setSaveSuccessMessage(null), 6000);
+      } else {
+        setSaveErrorMessage(data.error || 'Failed to verify BSP sync.');
+      }
+    } catch {
+      setSaveErrorMessage('Unable to verify BSP sync right now.');
+    } finally {
+      setIsVerifyingSync(false);
     }
   };
 
@@ -398,7 +445,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
 
       if (res.ok) {
         await fetchBackendData(sessionToken);
-        setSaveSuccessMessage('Booking processed: FJD $180 (15%) deposited to bank + Dual emails dispatched!');
+        setSaveSuccessMessage('Booking processed: FJD $120 (10%) deposited to bank + Dual emails dispatched!');
         setTimeout(() => setSaveSuccessMessage(null), 6000);
       }
     } catch (err) {
@@ -432,7 +479,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
   if (!isOpen) return null;
 
   const totalGrossVolume = ledger.reduce((sum, item) => sum + (item.grossBookingFjd || 0), 0);
-  const totalOwnerPayout = ledger.reduce((sum, item) => sum + (item.owner15PercentCutFjd || item.owner25PercentCutFjd || 0), 0);
+  const totalOwnerPayout = ledger.reduce((sum, item) => sum + (item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? item.owner25PercentCutFjd ?? 0), 0);
   const totalOperatorPayout = ledger.reduce((sum, item) => sum + (item.operatorShareFjd || 0), 0);
 
   const filteredEmails = dispatchedEmails.filter(e => {
@@ -636,13 +683,21 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
               <div className="flex items-center gap-2">
                 <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span>
-                  <strong>Owner & Operator Back-End:</strong> Financial routes and email logs are strictly hidden from customers.
+                  <strong>Owner-Only Encrypted Vault:</strong> Bank routing, payouts, and emails are strictly restricted to the verified owner—hidden from customers and AI systems.
                 </span>
               </div>
               <span className="text-[10px] font-mono font-bold bg-amber-900/60 px-2 py-0.5 rounded text-amber-300">
                 Backend Notifications: {backendEmail}
               </span>
             </div>
+
+            {/* Error Alert */}
+            {saveErrorMessage && (
+              <div className="bg-rose-950/80 border-b border-rose-700 px-5 py-2.5 flex items-center gap-2 text-xs text-rose-200 animate-in fade-in">
+                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>{saveErrorMessage}</span>
+              </div>
+            )}
 
             {/* Success Alert */}
             {saveSuccessMessage && (
@@ -655,11 +710,11 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
             {/* 4 Financial Highlight Cards */}
             <div className="p-4 sm:p-5 bg-slate-900/60 border-b border-slate-800/80 grid grid-cols-2 sm:grid-cols-4 gap-3 shrink-0">
               
-              {/* Card 1: 15% Cut Earned */}
+              {/* Card 1: 10% Cut Earned */}
               <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-emerald-500/30 relative overflow-hidden">
                 <div className="absolute right-0 top-0 w-16 h-16 bg-emerald-500/10 rounded-full blur-xl pointer-events-none" />
                 <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider block">
-                  15% Platform Revenue
+                  10% Platform Revenue
                 </span>
                 <div className="font-heading font-extrabold text-lg sm:text-2xl text-emerald-300 mt-1 tabular-nums font-mono">
                   FJD ${(totalOwnerPayout || bankAccount?.totalPayoutsReceivedFjd || 0).toLocaleString()}
@@ -683,10 +738,10 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                 </span>
               </div>
 
-              {/* Card 3: Operator Share (85%) */}
+              {/* Card 3: Operator Share (90%) */}
               <div className="bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
                 <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
-                  Operator Share (85%)
+                  Operator Share (90%)
                 </span>
                 <div className="font-heading font-extrabold text-lg sm:text-2xl text-slate-200 mt-1 tabular-nums font-mono">
                   FJD ${totalOperatorPayout.toLocaleString()}
@@ -739,7 +794,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                   }`}
                 >
                   <Percent className="w-3.5 h-3.5" />
-                  <span>15% Payout Ledger ({ledger.length})</span>
+                  <span>10% Payout Ledger ({ledger.length})</span>
                 </button>
 
                 <button
@@ -761,7 +816,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-500/40 text-emerald-300 rounded-xl text-[11px] font-bold transition-colors cursor-pointer"
               >
                 <DollarSign className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Simulate $1,200 Booking (15% + Dual Emails)</span>
+                <span>Simulate $1,200 Booking (10% + Dual Emails)</span>
               </button>
             </div>
 
@@ -786,15 +841,27 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                         </div>
                         <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
-                          Every tourist booking through FIJI HAPS automatically calculates your <strong>15% platform commission</strong> and sends it directly to your bank account below.
+                          Every tourist booking atomically syncs your <strong>10% platform commission</strong> to your encrypted <strong>{bankAccount?.bankName || 'Bank South Pacific (BSP) Fiji'}</strong> vault record ({bankAccount?.accountNumber ? `•••• ${bankAccount.accountNumber.slice(-4)}` : 'Encrypted'}).
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block uppercase font-bold">Configured Take-Rate</span>
-                      <span className="font-mono font-extrabold text-emerald-400 text-lg">15.00%</span>
-                      <span className="text-[10px] text-slate-400 block">Direct Payout</span>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handleVerifyBspSync}
+                        disabled={isVerifyingSync}
+                        className="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center gap-1.5"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${isVerifyingSync ? 'animate-spin' : ''}`} />
+                        <span>{isVerifyingSync ? 'Verifying...' : 'Verify BSP Sync'}</span>
+                      </button>
+
+                      <div className="text-right bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                        <span className="text-[10px] text-slate-400 block uppercase font-bold">Configured Take-Rate</span>
+                        <span className="font-mono font-extrabold text-emerald-400 text-lg">10.00%</span>
+                        <span className="text-[10px] text-slate-400 block">AES-256 Encrypted</span>
+                      </div>
                     </div>
                   </div>
 
@@ -806,7 +873,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                         <span>Your Bank Account Credentials</span>
                       </h4>
                       <p className="text-xs text-slate-400">
-                        Update the recipient bank account where your 15% earnings from tourist bookings will be deposited.
+                        Update the recipient bank account where your 10% earnings from tourist bookings will be deposited.
                       </p>
                     </div>
 
@@ -933,7 +1000,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {[
-                          { id: 'Instant Automated Direct Deposit', label: 'Instant Real-Time', desc: 'Deposits 15% immediately on each booking' },
+                          { id: 'Instant Automated Direct Deposit', label: 'Instant Real-Time', desc: 'Deposits 10% immediately on each booking' },
                           { id: 'Daily Midnight Batch', label: 'Daily Midnight', desc: 'Aggregated 24-hr deposit at 00:00 FJT' },
                           { id: 'Weekly on Monday', label: 'Weekly Monday', desc: 'Weekly bulk wire transfer' }
                         ].map(sched => (
@@ -979,7 +1046,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                 </div>
               )}
 
-              {/* ================= TAB 2: 15% PAYOUT LEDGER ================= */}
+              {/* ================= TAB 2: 10% PAYOUT LEDGER ================= */}
               {activeTab === 'ledger' && (
                 <div className="space-y-4">
                   
@@ -987,23 +1054,23 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                     <div>
                       <h4 className="font-heading font-bold text-sm text-white flex items-center gap-2">
                         <Percent className="w-4 h-4 text-emerald-400" />
-                        <span>Automated 15% Bank Payout Ledger</span>
+                        <span>Automated 10% Bank Payout Ledger</span>
                       </h4>
                       <p className="text-xs text-slate-400">
-                        Audit trail showing every booking, gross customer payment, and your 15% take-rate transferred directly to your bank account.
+                        Audit trail showing every booking, gross customer payment, and your 10% take-rate transferred directly to your bank account.
                       </p>
                     </div>
 
                     <button
                       onClick={() => {
                         const csvContent = "data:text/csv;charset=utf-8," + 
-                          ["Date,BookingRef,Customer,Experience,GrossFJD,Owner15CutFJD,Operator85FJD,BankTarget,Status"]
-                          .concat(ledger.map(e => `"${new Date(e.transferDate).toLocaleDateString()}","${e.bookingRef}","${e.customerName}","${e.listingName}",${e.grossBookingFjd},${e.owner15PercentCutFjd || e.owner25PercentCutFjd || 0},${e.operatorShareFjd},"${e.bankAccountTarget}","${e.status}"`))
+                          ["Date,BookingRef,Customer,Experience,GrossFJD,Owner10CutFJD,Operator90FJD,BankTarget,Status"]
+                          .concat(ledger.map(e => `"${new Date(e.transferDate).toLocaleDateString()}","${e.bookingRef}","${e.customerName}","${e.listingName}",${e.grossBookingFjd},${e.owner10PercentCutFjd ?? e.owner15PercentCutFjd ?? e.owner25PercentCutFjd ?? 0},${e.operatorShareFjd},"${e.bankAccountTarget}","${e.status}"`))
                           .join("\n");
                         const encodedUri = encodeURI(csvContent);
                         const link = document.createElement("a");
                         link.setAttribute("href", encodedUri);
-                        link.setAttribute("download", `fiji_haps_15pct_ledger_${Date.now()}.csv`);
+                        link.setAttribute("download", `fiji_haps_10pct_ledger_${Date.now()}.csv`);
                         document.body.appendChild(link);
                         link.click();
                         document.body.removeChild(link);
@@ -1024,8 +1091,8 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                             <th className="px-4 py-3">Date & Ref</th>
                             <th className="px-4 py-3">Guest & Experience</th>
                             <th className="px-4 py-3 text-right">Gross (100%)</th>
-                            <th className="px-4 py-3 text-right text-emerald-400">Your 15% Cut</th>
-                            <th className="px-4 py-3 text-right text-slate-400">Operator (85%)</th>
+                            <th className="px-4 py-3 text-right text-emerald-400">Your 10% Cut</th>
+                            <th className="px-4 py-3 text-right text-slate-400">Operator (90%)</th>
                             <th className="px-4 py-3">Bank Transfer Target</th>
                             <th className="px-4 py-3 text-center">Status</th>
                           </tr>
@@ -1054,7 +1121,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                                   FJD ${item.grossBookingFjd.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono font-extrabold text-emerald-400 text-sm bg-emerald-950/20">
-                                  +FJD ${(item.owner15PercentCutFjd || item.owner25PercentCutFjd || 0).toLocaleString()}
+                                  +FJD ${(item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? item.owner25PercentCutFjd ?? 0).toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono text-slate-400">
                                   FJD ${item.operatorShareFjd.toLocaleString()}

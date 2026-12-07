@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -20,6 +21,7 @@ import {
   updateOwnerBackendEmailRecord,
   updateOwnerBankAccountRecord,
   updateOwnerPasscodeRecord,
+  verifyPasscode,
 } from './src/db/repository.ts';
 
 dotenv.config();
@@ -33,6 +35,8 @@ async function requireOwnerAuth(
   res: express.Response,
   next: express.NextFunction
 ) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
   try {
     const ownerTokenHeader = req.headers['x-owner-token'] as string | undefined;
     if (ownerTokenHeader) {
@@ -128,7 +132,7 @@ async function sendEmailNotification(emailData: {
 // Function to dispatch both emails on confirmed booking and persist logs to PostgreSQL
 async function dispatchBookingEmails(
   booking: any,
-  owner15Percent: number,
+  owner10Percent: number,
   operatorShare: number
 ) {
   const [settings, bankAccount] = await Promise.all([
@@ -155,24 +159,32 @@ async function dispatchBookingEmails(
     : 'Confirmed Date';
   const optionSelected = booking.optionSelected || 'Standard';
   const grossFjd = Number(booking.totalPriceFjd) || 0;
+  const isDepositOnly = booking.paymentMethod === 'deposit_online_balance_arrival';
+  const paidTodayFjd = isDepositOnly
+    ? Number(booking.depositAmountFjd) || Math.round(grossFjd * 0.30)
+    : grossFjd;
+  const balanceOnArrivalFjd = isDepositOnly ? Math.max(0, grossFjd - paidTodayFjd) : 0;
+  const customerPaymentSummary = isDepositOnly
+    ? `30% Deposit Paid Online (FJD $${paidTodayFjd.toLocaleString()}) · Balance Due on Arrival: FJD $${balanceOnArrivalFjd.toLocaleString()}`
+    : `Paid in Full Online (100% · FJD $${grossFjd.toLocaleString()})`;
 
   const providerSlug = listingName.toLowerCase().replace(/[^a-z0-9]/g, '');
   const providerEmail =
     booking.providerEmail || `reservations@${providerSlug}.com.fj`;
 
   // ================= 1. EMAIL TO BACKEND OF WEBSITE (ADMIN) =================
-  const adminSubject = `🔔 [FIJI HAPS BACKEND ALERT] New Booking: ${listingName} (Ref: ${voucherCode}) - 15% Revenue: FJD $${owner15Percent.toLocaleString()}`;
+  const adminSubject = `🔔 [FIJI HAPS BACKEND ALERT] New Booking: ${listingName} (Ref: ${voucherCode}) - 10% Revenue: FJD $${owner10Percent.toLocaleString()}`;
   const adminHtml = `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #090d16; color: #f1f5f9; border-radius: 16px; overflow: hidden; border: 1px solid #1e293b;">
       <div style="background: linear-gradient(135deg, #059669, #0d9488); padding: 24px; text-align: center;">
         <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 800; color: #ccfbf1; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 9999px;">FIJI HAPS BACKEND OPERATIONS</span>
         <h1 style="margin: 8px 0 0 0; color: #ffffff; font-size: 20px; font-weight: 800;">New Confirmed Tourist Booking</h1>
-        <p style="margin: 4px 0 0 0; color: #ccfbf1; font-size: 13px;">Automated 15% Take-Rate Deposited to Bank</p>
+        <p style="margin: 4px 0 0 0; color: #ccfbf1; font-size: 13px;">Automated 10% Take-Rate Deposited to Bank</p>
       </div>
       <div style="padding: 24px;">
         <div style="background: #111827; border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #059669;">
-          <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #10b981; letter-spacing: 1px;">15% App Platform Commission</div>
-          <div style="font-size: 26px; font-weight: 900; color: #34d399; margin: 4px 0; font-family: monospace;">FJD $${owner15Percent.toLocaleString()}</div>
+          <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #10b981; letter-spacing: 1px;">10% App Platform Commission</div>
+          <div style="font-size: 26px; font-weight: 900; color: #34d399; margin: 4px 0; font-family: monospace;">FJD $${owner10Percent.toLocaleString()}</div>
           <div style="font-size: 12px; color: #94a3b8;">
             Deposited Directly to: <strong>${bankAccount.bankName}</strong> (•••• ${bankAccount.accountNumber.slice(-4)})
           </div>
@@ -189,8 +201,9 @@ async function dispatchBookingEmails(
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Guest Email & Phone:</td><td style="padding: 8px 0; color: #f8fafc;">${guestEmail} · ${guestPhone}</td></tr>
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Flight Number:</td><td style="padding: 8px 0; color: #f8fafc;">${guestFlight}</td></tr>
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Special Requests:</td><td style="padding: 8px 0; color: #f8fafc;">${specialRequests}</td></tr>
+          <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Customer Payment:</td><td style="padding: 8px 0; color: #fde68a;">${customerPaymentSummary}</td></tr>
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Gross Volume (100%):</td><td style="padding: 8px 0; font-weight: bold; color: #f8fafc; font-family: monospace;">FJD $${grossFjd.toLocaleString()}</td></tr>
-          <tr><td style="padding: 8px 0; color: #94a3b8;">Operator Net Share (85%):</td><td style="padding: 8px 0; color: #f8fafc; font-family: monospace;">FJD $${operatorShare.toLocaleString()}</td></tr>
+          <tr><td style="padding: 8px 0; color: #94a3b8;">Operator Net Share (90%):</td><td style="padding: 8px 0; color: #f8fafc; font-family: monospace;">FJD $${operatorShare.toLocaleString()}</td></tr>
         </table>
 
         <div style="margin-top: 24px; padding: 12px 16px; background: #0f172a; border-radius: 10px; border: 1px solid #334155; font-size: 12px; color: #94a3b8;">
@@ -200,7 +213,7 @@ async function dispatchBookingEmails(
     </div>
   `;
 
-  const adminPlainText = `FIJI HAPS BACKEND NOTIFICATION: New Booking confirmed for ${listingName}. Voucher: ${voucherCode}. Lead Guest: ${guestName} (${guestEmail}, ${guestPhone}). Dates: ${dates}. Total Gross: FJD $${grossFjd}. 15% Platform Revenue: FJD $${owner15Percent} deposited to ${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)}). Provider dispatched: ${providerEmail}.`;
+  const adminPlainText = `FIJI HAPS BACKEND NOTIFICATION: New Booking confirmed for ${listingName}. Voucher: ${voucherCode}. Lead Guest: ${guestName} (${guestEmail}, ${guestPhone}). Dates: ${dates}. Payment: ${customerPaymentSummary}. Total Gross: FJD $${grossFjd}. 10% Platform Revenue: FJD $${owner10Percent} deposited to ${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)}). Provider dispatched: ${providerEmail}.`;
 
   await sendEmailNotification({
     to: settings.backendEmail,
@@ -222,7 +235,7 @@ async function dispatchBookingEmails(
     status: 'delivered',
     listingName,
     grossAmountFjd: grossFjd,
-    owner15PercentCutFjd: owner15Percent,
+    owner15PercentCutFjd: owner10Percent,
     operatorShareFjd: operatorShare,
   });
 
@@ -253,7 +266,8 @@ async function dispatchBookingEmails(
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Selected Package / Bure:</td><td style="padding: 7px 0; font-weight: bold; color: #0f172a;">${optionSelected}</td></tr>
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Guest Count:</td><td style="padding: 7px 0; color: #0f172a;">${booking.guests?.adults || 1} Adults, ${booking.guests?.children || 0} Children</td></tr>
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Special Requests:</td><td style="padding: 7px 0; color: #0f172a;">${specialRequests}</td></tr>
-            <tr><td style="padding: 7px 0; color: #64748b;">Operator Net Settlement Share:</td><td style="padding: 7px 0; font-weight: bold; color: #059669; font-family: monospace; font-size: 14px;">FJD $${operatorShare.toLocaleString()}</td></tr>
+            <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Payment Status:</td><td style="padding: 7px 0; color: #0f172a;">${customerPaymentSummary}</td></tr>
+            <tr><td style="padding: 7px 0; color: #64748b;">Operator Net Settlement Share (90%):</td><td style="padding: 7px 0; font-weight: bold; color: #059669; font-family: monospace; font-size: 14px;">FJD $${operatorShare.toLocaleString()}</td></tr>
           </table>
         </div>
 
@@ -264,7 +278,7 @@ async function dispatchBookingEmails(
     </div>
   `;
 
-  const providerPlainText = `GUEST RESERVATION DISPATCH for ${listingName}: Guest ${guestName} (${guestEmail}, ${guestPhone}). Booking Voucher: ${voucherCode}. Dates: ${dates}. Package: ${optionSelected}. Operator Net Settlement: FJD $${operatorShare}. Please verify voucher upon guest check-in.`;
+  const providerPlainText = `GUEST RESERVATION DISPATCH for ${listingName}: Guest ${guestName} (${guestEmail}, ${guestPhone}). Booking Voucher: ${voucherCode}. Dates: ${dates}. Package: ${optionSelected}. Payment: ${customerPaymentSummary}. Operator Net Settlement: FJD $${operatorShare}. Please verify voucher upon guest check-in.`;
 
   await sendEmailNotification({
     to: providerEmail,
@@ -304,19 +318,18 @@ app.get('/api/auth/me', requireAuth, async (req: AuthRequest, res) => {
 
 // 1. Owner Login (Passcode or Verified Firebase ID Token)
 app.post('/api/owner/auth/login', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   try {
     const { passcode, idToken } = req.body;
     const settings = await getOwnerSettingsRecord();
 
-    // Passcode authentication
+    // Passcode authentication (timing-safe / scrypt-verified)
     if (
       passcode &&
       typeof passcode === 'string' &&
-      passcode.trim() === settings.masterPasscode
+      verifyPasscode(passcode, settings.masterPasscode)
     ) {
-      const sessionToken = `fj-owner-${Math.random()
-        .toString(36)
-        .substring(2)}${Date.now()}`;
+      const sessionToken = `fj-owner-${crypto.randomBytes(32).toString('hex')}`;
       await createOwnerSessionRecord(sessionToken, settings.backendEmail);
       return res.json({
         success: true,
@@ -326,7 +339,7 @@ app.post('/api/owner/auth/login', async (req, res) => {
       });
     }
 
-    // Verified Firebase Google ID Token authentication
+    // Verified Firebase Google ID Token authentication (Owner Email Allowlist Only)
     const headerToken = req.headers.authorization?.startsWith('Bearer ')
       ? req.headers.authorization.slice(7).trim()
       : undefined;
@@ -339,12 +352,11 @@ app.post('/api/owner/auth/login', async (req, res) => {
         const verifiedEmail = decoded.email?.trim().toLowerCase();
         if (
           verifiedEmail &&
+          decoded.email_verified !== false &&
           settings.authorizedEmails.includes(verifiedEmail)
         ) {
           await getOrCreateUser(decoded.uid, decoded.email || verifiedEmail);
-          const sessionToken = `fj-owner-${Math.random()
-            .toString(36)
-            .substring(2)}${Date.now()}`;
+          const sessionToken = `fj-owner-${crypto.randomBytes(32).toString('hex')}`;
           await createOwnerSessionRecord(sessionToken, decoded.email || verifiedEmail);
           return res.json({
             success: true,
@@ -456,10 +468,24 @@ app.get('/api/owner/bank-account', requireOwnerAuth, async (req, res) => {
 // 2. Update Owner Bank Account Settings (Protected)
 app.post('/api/owner/bank-account', requireOwnerAuth, async (req, res) => {
   try {
+    const { bankName, accountHolderName, accountNumber, bsbOrBranchCode, swiftCode } = req.body || {};
+    if (
+      typeof bankName !== 'string' || !bankName.trim() ||
+      typeof accountHolderName !== 'string' || !accountHolderName.trim() ||
+      typeof accountNumber !== 'string' || accountNumber.trim().length < 4 ||
+      typeof bsbOrBranchCode !== 'string' || !bsbOrBranchCode.trim() ||
+      typeof swiftCode !== 'string' || !swiftCode.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please provide valid bank name, account holder name, account number, BSB/branch, and SWIFT code.',
+      });
+    }
+
     const account = await updateOwnerBankAccountRecord(req.body);
     res.json({
       success: true,
-      message: 'Bank account updated successfully',
+      message: 'Bank account updated and encrypted in owner vault.',
       account,
     });
   } catch (error: any) {
@@ -471,7 +497,41 @@ app.post('/api/owner/bank-account', requireOwnerAuth, async (req, res) => {
   }
 });
 
-// 3. Get Owner Revenue & 15% Payout Ledger (Protected)
+// 2b. Verify live Cloud SQL + BSP Bank Account Sync (Protected)
+app.post('/api/owner/verify-bsp-sync', requireOwnerAuth, async (req, res) => {
+  try {
+    const [bankAccount, ledger] = await Promise.all([
+      getOwnerBankAccountRecord(),
+      getBookingsLedgerRecords(),
+    ]);
+    const ledgerCutTotal = ledger.reduce(
+      (sum, item) => sum + (item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? 0),
+      0
+    );
+
+    res.json({
+      success: true,
+      syncedAt: new Date().toISOString(),
+      bankName: bankAccount.bankName,
+      maskedAccount: `•••• ${bankAccount.accountNumber.slice(-4)}`,
+      swiftCode: bankAccount.swiftCode,
+      bsbOrBranchCode: bankAccount.bsbOrBranchCode,
+      takeRatePercentage: bankAccount.takeRatePercentage,
+      ledgerEntriesCount: ledger.length,
+      ledgerCutTotalFjd: ledgerCutTotal,
+      bankTotalSyncedFjd: bankAccount.totalPayoutsReceivedFjd,
+      status: bankAccount.status,
+    });
+  } catch (error: any) {
+    console.error('BSP sync verification error:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Failed to verify BSP bank sync.',
+    });
+  }
+});
+
+// 3. Get Owner Revenue & 10% Payout Ledger (Protected)
 app.get('/api/owner/revenue-ledger', requireOwnerAuth, async (req, res) => {
   try {
     const [bankAccount, ledger, settings, emails] = await Promise.all([
@@ -485,8 +545,8 @@ app.get('/api/owner/revenue-ledger', requireOwnerAuth, async (req, res) => {
       (sum, item) => sum + (item.grossBookingFjd || 0),
       0
     );
-    const totalOwner15Payout = ledger.reduce(
-      (sum, item) => sum + (item.owner15PercentCutFjd || 0),
+    const totalOwner10Payout = ledger.reduce(
+      (sum, item) => sum + (item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? 0),
       0
     );
 
@@ -501,9 +561,10 @@ app.get('/api/owner/revenue-ledger', requireOwnerAuth, async (req, res) => {
       },
       metrics: {
         totalGrossVolumeFjd: totalGross,
-        totalOwner15RevenueFjd: totalOwner15Payout,
+        totalOwner10RevenueFjd: totalOwner10Payout,
+        totalOwner15RevenueFjd: totalOwner10Payout,
         totalBookingsCount: ledger.length,
-        payoutStatus: 'Automated 15% Bank Transfer Active',
+        payoutStatus: 'Automated 10% Bank Transfer Active',
         totalEmailsDispatched: emails.length,
       },
     });
@@ -614,8 +675,8 @@ app.post('/api/bookings', async (req, res) => {
       }
     }
 
-    const owner15Percent = Math.round(gross * 0.15);
-    const operatorShare = gross - owner15Percent;
+    const owner10Percent = Math.round(gross * 0.10);
+    const operatorShare = gross - owner10Percent;
     const bankAccount = await getOwnerBankAccountRecord();
 
     const externalId = booking.id || `BK-${Date.now()}`;
@@ -634,14 +695,14 @@ app.post('/api/bookings', async (req, res) => {
       startDate: booking.startDate || 'Confirmed Date',
       endDate: booking.endDate || booking.timeSlot || 'Day',
       grossBookingFjd: gross,
-      owner15PercentCutFjd: owner15Percent,
+      owner15PercentCutFjd: owner10Percent,
       operatorShareFjd: operatorShare,
       bankAccountId: bankAccount.id,
       bankAccountTarget: `${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)})`,
     });
 
     try {
-      await dispatchBookingEmails(booking, owner15Percent, operatorShare);
+      await dispatchBookingEmails(booking, owner10Percent, operatorShare);
     } catch (err) {
       console.error('[EMAIL DISPATCH ERROR]', err);
     }

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { desc, eq, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
@@ -7,6 +8,76 @@ import {
   ownerSessions,
   ownerSettings,
 } from './schema.ts';
+
+const VAULT_PREFIX = 'enc:v1:';
+const PASSCODE_PREFIX = 'scrypt:v1:';
+const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function getVaultKey(): Buffer {
+  const secret =
+    process.env.OWNER_VAULT_SECRET ||
+    process.env.SQL_PASSWORD ||
+    process.env.SQL_DB_NAME ||
+    'fiji-haps-owner-vault-v1';
+  return crypto.createHash('sha256').update(secret).digest();
+}
+
+function encryptVaultValue(plain: string): string {
+  const trimmed = plain.trim();
+  if (!trimmed || trimmed.startsWith(VAULT_PREFIX)) return trimmed;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getVaultKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(trimmed, 'utf8'), cipher.final()]);
+  const authTag = cipher.getAuthTag();
+  return `${VAULT_PREFIX}${iv.toString('hex')}:${authTag.toString('hex')}:${encrypted.toString('hex')}`;
+}
+
+function decryptVaultValue(stored: string): string {
+  if (!stored || !stored.startsWith(VAULT_PREFIX)) return stored;
+  try {
+    const payload = stored.slice(VAULT_PREFIX.length);
+    const [ivHex, tagHex, dataHex] = payload.split(':');
+    if (!ivHex || !tagHex || !dataHex) return stored;
+    const decipher = crypto.createDecipheriv(
+      'aes-256-gcm',
+      getVaultKey(),
+      Buffer.from(ivHex, 'hex')
+    );
+    decipher.setAuthTag(Buffer.from(tagHex, 'hex'));
+    const decrypted = Buffer.concat([
+      decipher.update(Buffer.from(dataHex, 'hex')),
+      decipher.final(),
+    ]);
+    return decrypted.toString('utf8');
+  } catch {
+    return stored;
+  }
+}
+
+export function hashPasscode(passcode: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(passcode.trim(), salt, 64).toString('hex');
+  return `${PASSCODE_PREFIX}${salt}:${derived}`;
+}
+
+export function verifyPasscode(candidate: string, stored: string): boolean {
+  const cleanCandidate = candidate.trim();
+  if (!cleanCandidate || !stored) return false;
+
+  if (stored.startsWith(PASSCODE_PREFIX)) {
+    const [, , salt, expectedHex] = stored.split(':');
+    if (!salt || !expectedHex) return false;
+    const actual = crypto.scryptSync(cleanCandidate, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (actual.length !== expected.length) return false;
+    return crypto.timingSafeEqual(actual, expected);
+  }
+
+  const a = Buffer.from(cleanCandidate, 'utf8');
+  const b = Buffer.from(stored, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 let seedPromise: Promise<void> | null = null;
 
@@ -34,10 +105,15 @@ async function ensureSeededInternal() {
       settlementCurrency: 'FJD',
       payoutFrequency: 'Instant Automated Direct Deposit',
       status: 'active',
-      takeRatePercentage: 15,
-      totalPayoutsReceivedFjd: 1080,
+      takeRatePercentage: 10,
+      totalPayoutsReceivedFjd: 756,
       lastTransferDate: new Date(),
     });
+  } else if (existingBank[0].takeRatePercentage === 15) {
+    await db
+      .update(ownerBankAccounts)
+      .set({ takeRatePercentage: 10 })
+      .where(eq(ownerBankAccounts.id, existingBank[0].id));
   }
 
   const existingBookings = await db.select().from(bookings).limit(1);
@@ -51,12 +127,12 @@ async function ensureSeededInternal() {
         customerEmail: 'alex.wright@traveler.com',
         listingName: 'Likuliku Lagoon Resort',
         locationName: 'Malolo Island, Mamanucas',
-        optionSelected: 'Over-Water Bure',
+        optionSelected: 'Deluxe Beachfront Bure',
         startDate: '2026-10-14',
         endDate: '2026-10-18',
-        grossBookingFjd: 7200,
-        owner15PercentCutFjd: 1080,
-        operatorShareFjd: 6120,
+        grossBookingFjd: 7560,
+        owner15PercentCutFjd: 756,
+        operatorShareFjd: 6804,
         status: 'deposited_to_owner_bank',
         bankAccountTarget: 'BSP Fiji (•••• 6102)',
         transferDate: new Date(),
@@ -76,37 +152,37 @@ async function ensureSeededInternal() {
           toEmail: 'sraiqavi@gmail.com',
           recipientName: 'FIJI HAPS Website Backend Admin',
           subject:
-            '🔔 [FIJI HAPS BACKEND ALERT] New Booking: Likuliku Lagoon Resort (Ref: FJ-HAPS-92841) - 15% Cut: FJD $1,080',
+            '🔔 [FIJI HAPS BACKEND ALERT] New Booking: Likuliku Lagoon Resort (Ref: FJ-HAPS-92841) - 10% Cut: FJD $756',
           htmlBody: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0f172a; color: #f8fafc; border-radius: 16px; overflow: hidden; border: 1px solid #334155;">
         <div style="background: linear-gradient(135deg, #059669, #0d9488); padding: 24px; text-align: center;">
           <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: 0.5px;">FIJI HAPS · WEBSITE BACKEND NOTIFICATION</h1>
-          <p style="margin: 4px 0 0 0; color: #ccfbf1; font-size: 13px;">New Confirmed Tourist Booking & 15% Bank Payout</p>
+          <p style="margin: 4px 0 0 0; color: #ccfbf1; font-size: 13px;">New Confirmed Tourist Booking & 10% Bank Payout</p>
         </div>
         <div style="padding: 24px;">
           <div style="background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #10b981;">
-            <h3 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px; text-transform: uppercase;">Bank Deposit Routing (15% Cut)</h3>
-            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #34d399;">FJD $1,080.00</p>
+            <h3 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px; text-transform: uppercase;">Bank Deposit Routing (10% Cut)</h3>
+            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #34d399;">FJD $756.00</p>
             <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Destination: Bank South Pacific (BSP) Fiji (•••• 6102)</p>
           </div>
           <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #cbd5e1;">
             <tr><td style="padding: 6px 0; color: #94a3b8;">Booking Reference:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">FJ-HAPS-92841</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Experience:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">Likuliku Lagoon Resort</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Lead Guest:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">Alexander Wright</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Total Customer Gross:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">FJD $7,200.00</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Operator Net Payout (85%):</td><td style="padding: 6px 0;">FJD $6,120.00</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Total Customer Gross:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">FJD $7,560.00</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Operator Net Payout (90%):</td><td style="padding: 6px 0;">FJD $6,804.00</td></tr>
           </table>
         </div>
       </div>
     `,
           plainText:
-            'FIJI HAPS BACKEND ALERT: New booking FJ-HAPS-92841 for Likuliku Lagoon Resort. Gross: FJD $7,200. 15% Platform Cut: FJD $1,080. Provider notified.',
+            'FIJI HAPS BACKEND ALERT: New booking FJ-HAPS-92841 for Likuliku Lagoon Resort. Gross: FJD $7,560. 10% Platform Cut: FJD $756. Provider notified.',
           sentAt: new Date(),
           status: 'delivered',
           listingName: 'Likuliku Lagoon Resort',
-          grossAmountFjd: 7200,
-          owner15PercentCutFjd: 1080,
-          operatorShareFjd: 6120,
+          grossAmountFjd: 7560,
+          owner15PercentCutFjd: 756,
+          operatorShareFjd: 6804,
         },
         {
           externalId: 'EM-SAMPLE-01-PROVIDER',
@@ -131,12 +207,12 @@ async function ensureSeededInternal() {
       </div>
     `,
           plainText:
-            'NEW RESERVATION for Likuliku Lagoon Resort: Guest Alexander Wright, Voucher FJ-HAPS-92841, Dates: 2026-10-14 to 2026-10-18. Over-Water Bure. Operator Share: FJD $6,120.',
+            'NEW RESERVATION for Likuliku Lagoon Resort: Guest Alexander Wright, Voucher FJ-HAPS-92841, Dates: 2026-10-14 to 2026-10-18. Deluxe Beachfront Bure. Operator Share: FJD $6,804.',
           sentAt: new Date(),
           status: 'delivered',
           listingName: 'Likuliku Lagoon Resort',
-          grossAmountFjd: 7200,
-          operatorShareFjd: 6120,
+          grossAmountFjd: 7560,
+          operatorShareFjd: 6804,
         },
       ])
       .onConflictDoNothing();
@@ -209,7 +285,7 @@ export async function updateOwnerPasscodeRecord(newPasscode: string) {
     await db
       .update(ownerSettings)
       .set({
-        masterPasscode: newPasscode.trim(),
+        masterPasscode: hashPasscode(newPasscode),
         updatedAt: new Date(),
       })
       .where(eq(ownerSettings.id, current.id));
@@ -228,7 +304,7 @@ export async function getOwnerBankAccountRecord() {
       id: row.id,
       bankName: row.bankName,
       accountHolderName: row.accountHolderName,
-      accountNumber: row.accountNumber,
+      accountNumber: decryptVaultValue(row.accountNumber),
       bsbOrBranchCode: row.bsbOrBranchCode,
       swiftCode: row.swiftCode,
       settlementCurrency: row.settlementCurrency,
@@ -255,17 +331,19 @@ export async function updateOwnerBankAccountRecord(input: {
 }) {
   try {
     const current = await getOwnerBankAccountRecord();
+    const cleanAccountNumber = (input.accountNumber || current.accountNumber).trim();
     const updated = await db
       .update(ownerBankAccounts)
       .set({
-        bankName: input.bankName || current.bankName,
-        accountHolderName: input.accountHolderName || current.accountHolderName,
-        accountNumber: input.accountNumber || current.accountNumber,
-        bsbOrBranchCode: input.bsbOrBranchCode || current.bsbOrBranchCode,
-        swiftCode: input.swiftCode || current.swiftCode,
-        payoutFrequency: input.payoutFrequency || current.payoutFrequency,
-        settlementCurrency: input.settlementCurrency || current.settlementCurrency,
+        bankName: (input.bankName || current.bankName).trim(),
+        accountHolderName: (input.accountHolderName || current.accountHolderName).trim(),
+        accountNumber: encryptVaultValue(cleanAccountNumber),
+        bsbOrBranchCode: (input.bsbOrBranchCode || current.bsbOrBranchCode).trim(),
+        swiftCode: (input.swiftCode || current.swiftCode).trim().toUpperCase(),
+        payoutFrequency: (input.payoutFrequency || current.payoutFrequency).trim(),
+        settlementCurrency: (input.settlementCurrency || current.settlementCurrency).trim().toUpperCase(),
         status: 'active',
+        lastTransferDate: new Date(),
       })
       .where(eq(ownerBankAccounts.id, current.id))
       .returning();
@@ -274,7 +352,7 @@ export async function updateOwnerBankAccountRecord(input: {
     return {
       bankName: row.bankName,
       accountHolderName: row.accountHolderName,
-      accountNumber: row.accountNumber,
+      accountNumber: decryptVaultValue(row.accountNumber),
       bsbOrBranchCode: row.bsbOrBranchCode,
       swiftCode: row.swiftCode,
       settlementCurrency: row.settlementCurrency,
@@ -306,7 +384,13 @@ export async function findOwnerSessionRecord(token: string) {
       .from(ownerSessions)
       .where(eq(ownerSessions.token, token))
       .limit(1);
-    return rows[0] || null;
+    const session = rows[0] || null;
+    if (!session) return null;
+    if (Date.now() - session.createdAt.getTime() > SESSION_MAX_AGE_MS) {
+      await db.delete(ownerSessions).where(eq(ownerSessions.token, token));
+      return null;
+    }
+    return session;
   } catch (error) {
     console.error('Database query failed (findOwnerSessionRecord):', error);
     throw new Error('Failed to verify owner session.', { cause: error });
@@ -336,6 +420,7 @@ export async function getBookingsLedgerRecords() {
       customerName: row.customerName,
       listingName: row.listingName,
       grossBookingFjd: row.grossBookingFjd,
+      owner10PercentCutFjd: row.owner15PercentCutFjd,
       owner15PercentCutFjd: row.owner15PercentCutFjd,
       operatorShareFjd: row.operatorShareFjd,
       status: row.status,
@@ -367,35 +452,39 @@ export async function recordNewBookingAndPayout(input: {
 }) {
   try {
     const now = new Date();
-    const inserted = await db
-      .insert(bookings)
-      .values({
-        externalId: input.externalId,
-        bookingRef: input.bookingRef,
-        userId: input.userId ?? null,
-        customerName: input.customerName,
-        customerEmail: input.customerEmail,
-        listingName: input.listingName,
-        locationName: input.locationName,
-        optionSelected: input.optionSelected,
-        startDate: input.startDate,
-        endDate: input.endDate,
-        grossBookingFjd: input.grossBookingFjd,
-        owner15PercentCutFjd: input.owner15PercentCutFjd,
-        operatorShareFjd: input.operatorShareFjd,
-        status: 'deposited_to_owner_bank',
-        bankAccountTarget: input.bankAccountTarget,
-        transferDate: now,
-      })
-      .returning();
+    const inserted = await db.transaction(async (tx) => {
+      const created = await tx
+        .insert(bookings)
+        .values({
+          externalId: input.externalId,
+          bookingRef: input.bookingRef,
+          userId: input.userId ?? null,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail,
+          listingName: input.listingName,
+          locationName: input.locationName,
+          optionSelected: input.optionSelected,
+          startDate: input.startDate,
+          endDate: input.endDate,
+          grossBookingFjd: input.grossBookingFjd,
+          owner15PercentCutFjd: input.owner15PercentCutFjd,
+          operatorShareFjd: input.operatorShareFjd,
+          status: 'deposited_to_owner_bank',
+          bankAccountTarget: input.bankAccountTarget,
+          transferDate: now,
+        })
+        .returning();
 
-    await db
-      .update(ownerBankAccounts)
-      .set({
-        totalPayoutsReceivedFjd: sql`${ownerBankAccounts.totalPayoutsReceivedFjd} + ${input.owner15PercentCutFjd}`,
-        lastTransferDate: now,
-      })
-      .where(eq(ownerBankAccounts.id, input.bankAccountId));
+      await tx
+        .update(ownerBankAccounts)
+        .set({
+          totalPayoutsReceivedFjd: sql`${ownerBankAccounts.totalPayoutsReceivedFjd} + ${input.owner15PercentCutFjd}`,
+          lastTransferDate: now,
+        })
+        .where(eq(ownerBankAccounts.id, input.bankAccountId));
+
+      return created;
+    });
 
     return inserted[0];
   } catch (error) {
@@ -425,6 +514,7 @@ export async function getDispatchedEmailsRecords() {
       status: row.status as 'delivered' | 'sent',
       listingName: row.listingName,
       grossAmountFjd: row.grossAmountFjd,
+      owner10PercentCutFjd: row.owner15PercentCutFjd ?? undefined,
       owner15PercentCutFjd: row.owner15PercentCutFjd ?? undefined,
       operatorShareFjd: row.operatorShareFjd ?? undefined,
     }));

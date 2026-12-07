@@ -52,12 +52,24 @@ export default function App() {
       if (stored) {
         const parsed: BookingRecord[] = JSON.parse(stored);
         return parsed.map((b) => {
-          if (b.image?.includes('fiji_culture_kava')) return { ...b, image: CULTURE_IMAGE };
-          if (b.image?.includes('fiji_coral_coast_reef')) return { ...b, image: REEF_IMAGE };
-          if (b.image?.includes('fiji_navala_village')) return { ...b, image: VILLAGE_IMAGE };
-          if (b.image?.includes('fiji_nightlife_food')) return { ...b, image: DINING_IMAGE };
-          if (b.image?.startsWith('/src/assets/')) return { ...b, image: HERO_IMAGE };
-          return b;
+          let updated = b;
+          if (b.id === 'BK-SAMPLE-01' && b.commissionRate === 0.15) {
+            updated = {
+              ...b,
+              optionSelected: 'Deluxe Beachfront Bure',
+              totalPriceFjd: 7560,
+              depositAmountFjd: 2268,
+              balanceDueFjd: 5292,
+              commissionRate: 0.10,
+              paymentMethod: 'deposit_online_balance_arrival',
+            };
+          }
+          if (updated.image?.includes('fiji_culture_kava')) return { ...updated, image: CULTURE_IMAGE };
+          if (updated.image?.includes('fiji_coral_coast_reef')) return { ...updated, image: REEF_IMAGE };
+          if (updated.image?.includes('fiji_navala_village')) return { ...updated, image: VILLAGE_IMAGE };
+          if (updated.image?.includes('fiji_nightlife_food')) return { ...updated, image: DINING_IMAGE };
+          if (updated.image?.startsWith('/src/assets/')) return { ...updated, image: HERO_IMAGE };
+          return updated;
         });
       }
       
@@ -76,11 +88,11 @@ export default function App() {
           startDate: '2026-10-14',
           endDate: '2026-10-18',
           guests: { adults: 2, children: 0 },
-          optionSelected: 'Over-Water Bure',
-          totalPriceFjd: 7200,
-          depositAmountFjd: 1080, // 15% received by FIJI HAPS app
-          balanceDueFjd: 6120, // 85% due to resort on arrival
-          commissionRate: 0.15,
+          optionSelected: 'Deluxe Beachfront Bure',
+          totalPriceFjd: 7560,
+          depositAmountFjd: 2268, // 30% deposit paid online
+          balanceDueFjd: 5292, // 70% balance due to resort on arrival
+          commissionRate: 0.10,
           paymentMethod: 'deposit_online_balance_arrival',
           guestInfo: {
             fullName: 'Alexander Wright',
@@ -88,7 +100,7 @@ export default function App() {
             phone: '+61 412 890 234',
             country: 'Australia',
             flightNumber: 'FJ 910',
-            specialRequests: 'Honeymoon couple, sunset overwater bure requested.'
+            specialRequests: 'Honeymoon couple, sunset beachfront bure requested.'
           },
           voucherCode: 'FJ-HAPS-92841'
         }
@@ -102,7 +114,15 @@ export default function App() {
   const [bookingModalItem, setBookingModalItem] = useState<ListingItem | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isCurrencyOpen, setIsCurrencyOpen] = useState(false);
-  const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState(false);
+  const [isOwnerPortalOpen, setIsOwnerPortalOpen] = useState<boolean>(() => {
+    try {
+      const path = window.location.pathname.replace(/\/+$/, '');
+      const params = new URLSearchParams(window.location.search);
+      return path === '/owner' || params.get('owner') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
 
   // Sync saved items to localStorage
@@ -288,7 +308,16 @@ export default function App() {
       {/* Owner & Bank Payout Backend Modal */}
       <OwnerBackendModal
         isOpen={isOwnerPortalOpen}
-        onClose={() => setIsOwnerPortalOpen(false)}
+        onClose={() => {
+          setIsOwnerPortalOpen(false);
+          try {
+            if (window.location.pathname.replace(/\/+$/, '') === '/owner' || window.location.search.includes('owner=1')) {
+              window.history.replaceState({}, '', '/');
+            }
+          } catch {
+            // Ignore history errors
+          }
+        }}
       />
 
       {/* Google Workspace Hub Modal (Drive, Sheets, Calendar, Contacts) */}
@@ -319,14 +348,15 @@ export default function App() {
               <span>Google Workspace Hub</span>
             </button>
             <span className="text-slate-600">|</span>
-            <span className="text-slate-500">© 2026 Fiji Tourism Platform</span>
             <button
               onClick={() => setIsOwnerPortalOpen(true)}
-              aria-label="Owner access"
-              className="ml-1 p-1 text-slate-800/40 hover:text-slate-600/60 transition-colors cursor-default"
+              aria-label="Owner Portal"
+              className="text-slate-400 hover:text-emerald-400 flex items-center justify-center p-1 transition-colors cursor-pointer"
             >
-              <Landmark className="w-1 h-1" />
+              <Landmark className="w-3.5 h-3.5" />
             </button>
+            <span className="text-slate-600">|</span>
+            <span className="text-slate-500">© 2026 Fiji Tourism Platform</span>
           </div>
         </div>
       </footer>
