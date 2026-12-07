@@ -771,16 +771,28 @@ app.get('/api/health', (req, res) => {
 });
 
 // ================= SERVER STARTUP & VITE INTEGRATION =================
-const PORT =
-  process.env.NODE_ENV === 'production'
-    ? Number(process.env.PORT) || 3000
-    : 3000;
+function resolvePort(): number {
+  const portArgIndex = process.argv.indexOf('--port');
+  if (portArgIndex !== -1 && process.argv[portArgIndex + 1]) {
+    const parsed = Number(process.argv[portArgIndex + 1]);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
+  if (process.env.NODE_ENV === 'production') {
+    return Number(process.env.PORT) || 3000;
+  }
+  return Number(process.env.PORT) || 3000;
+}
+
+const PORT = resolvePort();
 
 async function start() {
   try {
     if (process.env.NODE_ENV !== 'production') {
       const vite = await createViteServer({
-        server: { middlewareMode: true },
+        server: {
+          middlewareMode: true,
+          allowedHosts: true,
+        },
         appType: 'spa',
       });
       app.use(vite.middlewares);
@@ -793,6 +805,11 @@ async function start() {
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`FIJI HAPS Full-Stack Server running at http://0.0.0.0:${PORT}`);
+    });
+
+    server.on('error', (err: NodeJS.ErrnoException) => {
+      console.error('Server listen error:', err);
+      process.exit(1);
     });
 
     const shutdown = () => {
@@ -809,6 +826,10 @@ async function start() {
     process.exit(1);
   }
 }
+
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled promise rejection:', reason);
+});
 
 start().catch((err) => {
   console.error('Unhandled server error:', err);
