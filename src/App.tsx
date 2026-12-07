@@ -299,7 +299,7 @@ export default function App() {
       />
 
       {/* Discrete Footer with Operator & Bank Settlement Portal Access */}
-      <footer className="mt-auto py-6 px-4 bg-slate-900 text-slate-400 text-xs border-t border-slate-800 text-center pb-24 sm:pb-8">
+      <footer className="mt-auto pt-4 pb-20 px-4 bg-slate-900 text-slate-400 text-xs border-t border-slate-800 text-center">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <span className="font-heading font-extrabold text-white text-sm">FIJI HAPS</span>

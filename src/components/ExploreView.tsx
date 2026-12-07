@@ -118,7 +118,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   }, [allListings, activeCategory, activeSubFilter, selectedRegion, searchQuery]);
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
+    <div className="bg-slate-50 pb-6 sm:pb-8">
       
       {/* Hero Banner Section */}
       <section className="relative overflow-hidden bg-slate-900 text-white">
