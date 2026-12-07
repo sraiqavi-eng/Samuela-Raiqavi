@@ -29,82 +29,44 @@ import { OwnerBackendModal } from './components/OwnerBackendModal';
 import { GoogleWorkspaceModal } from './components/GoogleWorkspaceModal';
 import { Landmark } from 'lucide-react';
 
-const SAVED_STORAGE_KEY = 'fiji_haps_saved_items_v1';
-const BOOKINGS_STORAGE_KEY = 'fiji_haps_bookings_v1';
+const SAVED_STORAGE_KEY = 'fiji_haps_saved_items_v3';
+const BOOKINGS_STORAGE_KEY = 'fiji_haps_bookings_v3';
 
 export default function App() {
   const [currentTab, setCurrentTab] = useState<MainTab>('explore');
   
-  // Saved listings state
+  // Saved listings state (starts empty for every user)
   const [savedIds, setSavedIds] = useState<string[]>(() => {
     try {
+      localStorage.removeItem('fiji_haps_saved_items_v1');
+      localStorage.removeItem('fiji_haps_saved_items_v2');
       const stored = localStorage.getItem(SAVED_STORAGE_KEY);
-      return stored ? JSON.parse(stored) : ['acc-1', 'food-1', 'vil-1'];
+      return stored ? JSON.parse(stored) : [];
     } catch {
-      return ['acc-1', 'food-1', 'vil-1'];
+      return [];
     }
   });
 
-  // Tourist Bookings State
+  // Tourist Bookings State (starts empty for every user)
   const [bookings, setBookings] = useState<BookingRecord[]>(() => {
     try {
+      localStorage.removeItem('fiji_haps_bookings_v1');
+      localStorage.removeItem('fiji_haps_bookings_v2');
       const stored = localStorage.getItem(BOOKINGS_STORAGE_KEY);
       if (stored) {
         const parsed: BookingRecord[] = JSON.parse(stored);
-        return parsed.map((b) => {
-          let updated = b;
-          if (b.id === 'BK-SAMPLE-01' && b.commissionRate === 0.15) {
-            updated = {
-              ...b,
-              optionSelected: 'Deluxe Beachfront Bure',
-              totalPriceFjd: 7560,
-              depositAmountFjd: 2268,
-              balanceDueFjd: 5292,
-              commissionRate: 0.10,
-              paymentMethod: 'deposit_online_balance_arrival',
-            };
-          }
-          if (updated.image?.includes('fiji_culture_kava')) return { ...updated, image: CULTURE_IMAGE };
-          if (updated.image?.includes('fiji_coral_coast_reef')) return { ...updated, image: REEF_IMAGE };
-          if (updated.image?.includes('fiji_navala_village')) return { ...updated, image: VILLAGE_IMAGE };
-          if (updated.image?.includes('fiji_nightlife_food')) return { ...updated, image: DINING_IMAGE };
-          if (updated.image?.startsWith('/src/assets/')) return { ...updated, image: HERO_IMAGE };
-          return updated;
-        });
+        return parsed
+          .filter((b) => b.id !== 'BK-SAMPLE-01')
+          .map((b) => {
+            if (b.image?.includes('fiji_culture_kava')) return { ...b, image: CULTURE_IMAGE };
+            if (b.image?.includes('fiji_coral_coast_reef')) return { ...b, image: REEF_IMAGE };
+            if (b.image?.includes('fiji_navala_village')) return { ...b, image: VILLAGE_IMAGE };
+            if (b.image?.includes('fiji_nightlife_food')) return { ...b, image: DINING_IMAGE };
+            if (b.image?.startsWith('/src/assets/')) return { ...b, image: HERO_IMAGE };
+            return b;
+          });
       }
-      
-      // Default sample confirmed booking for instant demonstration
-      return [
-        {
-          id: 'BK-SAMPLE-01',
-          listingId: 'acc-1',
-          listingName: 'Likuliku Lagoon Resort',
-          category: 'accommodation',
-          subType: 'Resorts',
-          locationName: 'Malolo Island, Mamanucas',
-          image: HERO_IMAGE,
-          createdAt: new Date().toISOString(),
-          status: 'confirmed',
-          startDate: '2026-10-14',
-          endDate: '2026-10-18',
-          guests: { adults: 2, children: 0 },
-          optionSelected: 'Deluxe Beachfront Bure',
-          totalPriceFjd: 7560,
-          depositAmountFjd: 2268, // 30% deposit paid online
-          balanceDueFjd: 5292, // 70% balance due to resort on arrival
-          commissionRate: 0.10,
-          paymentMethod: 'deposit_online_balance_arrival',
-          guestInfo: {
-            fullName: 'Alexander Wright',
-            email: 'alex.wright@traveler.com',
-            phone: '+61 412 890 234',
-            country: 'Australia',
-            flightNumber: 'FJ 910',
-            specialRequests: 'Honeymoon couple, sunset beachfront bure requested.'
-          },
-          voucherCode: 'FJ-HAPS-92841'
-        }
-      ];
+      return [];
     } catch {
       return [];
     }
