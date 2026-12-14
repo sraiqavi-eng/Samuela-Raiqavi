@@ -22,7 +22,8 @@ export const WORKSPACE_SCOPES = [
   'https://www.googleapis.com/auth/contacts',
   'https://www.googleapis.com/auth/contacts.readonly',
   'https://www.googleapis.com/auth/user.phonenumbers.read',
-  'https://www.googleapis.com/auth/user.emails.read'
+  'https://www.googleapis.com/auth/user.emails.read',
+  'https://www.googleapis.com/auth/gmail.send'
 ];
 
 const provider = new GoogleAuthProvider();

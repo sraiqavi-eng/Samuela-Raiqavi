@@ -27,7 +27,8 @@ import { SearchModal } from './components/SearchModal';
 import { CurrencyModal } from './components/CurrencyModal';
 import { OwnerBackendModal } from './components/OwnerBackendModal';
 import { GoogleWorkspaceModal } from './components/GoogleWorkspaceModal';
-import { Landmark } from 'lucide-react';
+import { LegalModal, type LegalTab } from './components/LegalModal';
+import { Landmark, AlertCircle, X } from 'lucide-react';
 
 const SAVED_STORAGE_KEY = 'fiji_haps_saved_items_v3';
 const BOOKINGS_STORAGE_KEY = 'fiji_haps_bookings_v3';
@@ -86,6 +87,9 @@ export default function App() {
     }
   });
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
+  const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
+  const [verifiedCheckoutBooking, setVerifiedCheckoutBooking] = useState<BookingRecord | null>(null);
+  const [checkoutBanner, setCheckoutBanner] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
 
   // Sync saved items to localStorage
   useEffect(() => {
@@ -135,6 +139,156 @@ export default function App() {
     }
   }, [bookings]);
 
+  // Verify returning Stripe Checkout sessions (?booking_session_id=... or ?booking_cancelled=1) and PayPal orders (?paypal_return=1&token=...)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sessionId = params.get('booking_session_id');
+      const cancelled = params.get('booking_cancelled');
+      const paypalReturn = params.get('paypal_return');
+      const paypalToken = params.get('token');
+
+      if (cancelled === '1') {
+        setCheckoutBanner({
+          type: 'info',
+          message: 'Payment was cancelled before completion. No charge was made.',
+        });
+        window.history.replaceState({}, '', window.location.pathname || '/');
+        return;
+      }
+
+      if (paypalReturn === '1' && paypalToken) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+        fetch('/api/payments/paypal/capture-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: paypalToken }),
+        })
+          .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            if (ok && data.success && data.booking) {
+              const matchedListing = ALL_LISTINGS.find((l) => l.id === data.booking.listingId);
+              const confirmedRecord: BookingRecord = {
+                ...data.booking,
+                image: matchedListing?.image || HERO_IMAGE,
+              };
+              setBookings((prev) => {
+                if (prev.some((b) => b.id === confirmedRecord.id || b.voucherCode === confirmedRecord.voucherCode)) {
+                  return prev;
+                }
+                return [confirmedRecord, ...prev];
+              });
+              setVerifiedCheckoutBooking(confirmedRecord);
+            } else {
+              setCheckoutBanner({
+                type: 'error',
+                message: data.error || 'Unable to capture PayPal payment.',
+              });
+            }
+          })
+          .catch(() => {
+            setCheckoutBanner({
+              type: 'error',
+              message: 'Connection error while verifying your PayPal payment.',
+            });
+          });
+        return;
+      }
+
+      if (sessionId && sessionId.startsWith('cs_')) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+        fetch('/api/payments/verify-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId }),
+        })
+          .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            if (ok && data.success && data.booking) {
+              const matchedListing = ALL_LISTINGS.find((l) => l.id === data.booking.listingId);
+              const confirmedRecord: BookingRecord = {
+                ...data.booking,
+                image: matchedListing?.image || HERO_IMAGE,
+              };
+              setBookings((prev) => {
+                if (prev.some((b) => b.id === confirmedRecord.id || b.voucherCode === confirmedRecord.voucherCode)) {
+                  return prev;
+                }
+                return [confirmedRecord, ...prev];
+              });
+              setVerifiedCheckoutBooking(confirmedRecord);
+            } else {
+              setCheckoutBanner({
+                type: 'error',
+                message: data.error || 'Unable to verify Stripe payment status.',
+              });
+            }
+          })
+          .catch(() => {
+            setCheckoutBanner({
+              type: 'error',
+              message: 'Connection error while verifying your payment.',
+            });
+          });
+      }
+    } catch {
+      // Ignore query parsing errors
+    }
+  }, []);
+
+  // Sync pending M-PAiSA, PayPal & Payoneer booking statuses with server on load, tab switch, or owner portal close
+  useEffect(() => {
+    const pendingManual = bookings.filter(
+      (b) =>
+        b.status === 'pending' &&
+        (b.paymentChannel === 'mpaisa' ||
+          b.paymentChannel === 'paypal' ||
+          b.paymentChannel === 'payoneer' ||
+          b.paymentChannel === 'remittance') &&
+        b.voucherCode
+    );
+    if (pendingManual.length === 0) return;
+
+    let cancelled = false;
+    const syncStatuses = async () => {
+      const results = await Promise.all(
+        pendingManual.map(async (b) => {
+          try {
+            const res = await fetch(`/api/payments/mpaisa/status/${encodeURIComponent(b.voucherCode)}`);
+            if (!res.ok) return null;
+            const data = await res.json();
+            if (data?.success && (data.status === 'confirmed' || data.status === 'cancelled')) {
+              return { voucherCode: b.voucherCode, status: data.status as 'confirmed' | 'cancelled' };
+            }
+          } catch {
+            // ignore transient network errors
+          }
+          return null;
+        })
+      );
+
+      if (cancelled) return;
+      const updates = results.filter(
+        (r): r is { voucherCode: string; status: 'confirmed' | 'cancelled' } => Boolean(r)
+      );
+      if (updates.length === 0) return;
+
+      setBookings((prev) =>
+        prev.map((booking) => {
+          const match = updates.find((u) => u.voucherCode === booking.voucherCode);
+          return match ? { ...booking, status: match.status } : booking;
+        })
+      );
+    };
+
+    syncStatuses();
+    const interval = currentTab === 'itinerary' ? window.setInterval(syncStatuses, 10000) : null;
+    return () => {
+      cancelled = true;
+      if (interval !== null) window.clearInterval(interval);
+    };
+  }, [currentTab, isOwnerPortalOpen, bookings.length]);
+
   const handleToggleSave = (id: string) => {
     setSavedIds(prev => 
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
@@ -169,6 +323,28 @@ export default function App() {
         onOpenCurrency={() => setIsCurrencyOpen(true)}
         onOpenGoogleWorkspace={() => setIsWorkspaceModalOpen(true)}
       />
+
+      {/* Returning Stripe Payment Notice Banner */}
+      {checkoutBanner && (
+        <div className={`px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-3 border-b ${
+          checkoutBanner.type === 'error'
+            ? 'bg-rose-50 text-rose-800 border-rose-200'
+            : 'bg-amber-50 text-amber-900 border-amber-200'
+        }`}>
+          <div className="max-w-7xl mx-auto flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{checkoutBanner.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCheckoutBanner(null)}
+            aria-label="Dismiss payment notification"
+            className="p-1 rounded-lg hover:bg-black/5 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Main Screen Content Switcher */}
       <main className="flex-1 w-full">
@@ -248,8 +424,12 @@ export default function App() {
       {/* In-App Direct Booking Engine Modal */}
       <BookingModal
         item={bookingModalItem}
-        isOpen={Boolean(bookingModalItem)}
-        onClose={() => setBookingModalItem(null)}
+        isOpen={Boolean(bookingModalItem || verifiedCheckoutBooking)}
+        initialConfirmedBooking={verifiedCheckoutBooking}
+        onClose={() => {
+          setBookingModalItem(null);
+          setVerifiedCheckoutBooking(null);
+        }}
         onBookingConfirmed={handleBookingConfirmed}
         onOpenGoogleWorkspace={() => setIsWorkspaceModalOpen(true)}
       />
@@ -289,6 +469,13 @@ export default function App() {
         bookings={bookings}
       />
 
+      {/* Guest Terms, Privacy & Refund Policies Modal */}
+      <LegalModal
+        isOpen={Boolean(legalModalTab)}
+        initialTab={legalModalTab || 'terms'}
+        onClose={() => setLegalModalTab(null)}
+      />
+
       {/* Discrete Footer with Operator & Bank Settlement Portal Access */}
       <footer className="mt-auto pt-4 pb-20 px-4 bg-slate-900 text-slate-400 text-xs border-t border-slate-800 text-center">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -296,10 +483,32 @@ export default function App() {
             <span className="font-heading font-extrabold text-white text-sm">FIJI HAPS</span>
             <span>· Everything Fiji. All in One Place.</span>
           </div>
-          <div className="flex items-center gap-4 text-[11px]">
+          <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('terms')}
+              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+            >
+              Terms
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('privacy')}
+              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+            >
+              Privacy
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModalTab('refund')}
+              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+            >
+              30% Deposit &amp; Refunds
+            </button>
+            <span className="text-slate-600">|</span>
             <button
               onClick={() => setIsWorkspaceModalOpen(true)}
-              className="text-slate-400 hover:text-blue-400 flex items-center gap-1.5 transition-colors font-semibold"
+              className="text-slate-400 hover:text-blue-400 flex items-center gap-1.5 transition-colors font-semibold cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>

@@ -1,21 +1,34 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ListingItem, BookingRecord } from '../types';
-import { 
-  X, 
-  Calendar, 
-  Users, 
-  CreditCard, 
-  ShieldCheck, 
-  CheckCircle2, 
-  Download, 
+import {
+  getBookingOptionsForListing,
+  calculateAuthoritativeBookingPricing,
+} from '../data/bookingOptions';
+import { toSafeHttpUrl } from '../utils/safeUrl';
+import {
+  X,
+  Calendar,
+  CreditCard,
+  ShieldCheck,
+  CheckCircle2,
+  Download,
   ArrowRight,
   ArrowLeft,
-  QrCode
+  QrCode,
+  Lock,
+  AlertCircle,
+  ExternalLink,
+  Check,
+  Smartphone,
+  Clock,
+  Copy,
+  Globe,
 } from 'lucide-react';
 
 interface BookingModalProps {
   item: ListingItem | null;
   isOpen: boolean;
+  initialConfirmedBooking?: BookingRecord | null;
   onClose: () => void;
   onBookingConfirmed: (booking: BookingRecord) => void;
   onOpenGoogleWorkspace?: () => void;
@@ -24,13 +37,64 @@ interface BookingModalProps {
 export const BookingModal: React.FC<BookingModalProps> = ({
   item,
   isOpen,
+  initialConfirmedBooking = null,
   onClose,
   onBookingConfirmed,
-  onOpenGoogleWorkspace
+  onOpenGoogleWorkspace,
 }) => {
   // Booking Steps: 1 = Details/Dates, 2 = Guest Info, 3 = Payment Choice, 4 = Confirmation/E-Ticket
   const [step, setStep] = useState<number>(1);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [guestError, setGuestError] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [checkoutRedirectUrl, setCheckoutRedirectUrl] = useState<string | null>(null);
+  const [copiedVoucher, setCopiedVoucher] = useState<boolean>(false);
+  const [copiedMpaisaTarget, setCopiedMpaisaTarget] = useState<boolean>(false);
+  const [copiedPaypalTarget, setCopiedPaypalTarget] = useState<boolean>(false);
+  const [copiedPayoneerTarget, setCopiedPayoneerTarget] = useState<boolean>(false);
+  const [copiedRemitPhone, setCopiedRemitPhone] = useState<boolean>(false);
+  const [paypalApproveUrl, setPaypalApproveUrl] = useState<string | null>(null);
+  const [gatewayConfig, setGatewayConfig] = useState<{
+    loaded: boolean;
+    stripeConfigured: boolean;
+    stripeMode: 'live' | 'test' | 'unconfigured';
+    mpaisaEnabled: boolean;
+    mpaisaNumber: string | null;
+    mpaisaBusinessName: string;
+    paypalEnabled: boolean;
+    paypalApiConfigured: boolean;
+    paypalMode: 'live' | 'sandbox' | 'direct';
+    paypalAccount: string | null;
+    paypalMeHandle: string | null;
+    payoneerEnabled: boolean;
+    payoneerEmail: string | null;
+    payoneerPayDetails: string | null;
+    remittanceEnabled: boolean;
+    remittanceRecipientName: string;
+    remittancePhone: string | null;
+    remittanceInstructions: string | null;
+    fjdToUsdRate: number;
+  }>({
+    loaded: false,
+    stripeConfigured: false,
+    stripeMode: 'unconfigured',
+    mpaisaEnabled: false,
+    mpaisaNumber: null,
+    mpaisaBusinessName: 'FIJI HAPS',
+    paypalEnabled: false,
+    paypalApiConfigured: false,
+    paypalMode: 'direct',
+    paypalAccount: null,
+    paypalMeHandle: null,
+    payoneerEnabled: false,
+    payoneerEmail: null,
+    payoneerPayDetails: null,
+    remittanceEnabled: false,
+    remittanceRecipientName: 'FIJI HAPS',
+    remittancePhone: null,
+    remittanceInstructions: null,
+    fjdToUsdRate: 0.45,
+  });
 
   // Form State
   const [startDate, setStartDate] = useState<string>(() => {
@@ -56,314 +120,832 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [flightNumber, setFlightNumber] = useState<string>('');
   const [specialRequests, setSpecialRequests] = useState<string>('');
 
-  // Customer Payment Choice: Full Payment (100%) or 30% Deposit
+  // Customer Payment Choice: Full Payment (100%) or 30% Deposit, plus payment channel
   const [paymentMethod, setPaymentMethod] = useState<'credit_card' | 'deposit_online_balance_arrival'>('credit_card');
-  const [cardNumber, setCardNumber] = useState<string>('•••• •••• •••• 4242');
-  const [cardExpiry, setCardExpiry] = useState<string>('12/28');
-  const [cardCvc, setCardCvc] = useState<string>('888');
+  const [paymentChannel, setPaymentChannel] = useState<'mpaisa' | 'paypal' | 'payoneer' | 'remittance' | 'stripe'>('mpaisa');
+  const [mpaisaStepData, setMpaisaStepData] = useState<{
+    bookingRef: string;
+    mpaisaNumber: string;
+    mpaisaBusinessName: string;
+    amountDueTodayFjd: number;
+  } | null>(null);
+  const [mpaisaSenderPhone, setMpaisaSenderPhone] = useState<string>('');
+  const [mpaisaReceiptId, setMpaisaReceiptId] = useState<string>('');
+  const [paypalStepData, setPaypalStepData] = useState<{
+    bookingRef: string;
+    paypalAccount: string | null;
+    paypalMeHandle: string | null;
+    paypalPayUrl: string | null;
+    amountDueTodayFjd: number;
+    amountDueTodayUsd: number;
+  } | null>(null);
+  const [paypalPayerEmail, setPaypalPayerEmail] = useState<string>('');
+  const [paypalTransactionId, setPaypalTransactionId] = useState<string>('');
+  const [payoneerStepData, setPayoneerStepData] = useState<{
+    bookingRef: string;
+    payoneerEmail: string | null;
+    payoneerPayDetails: string | null;
+    payoneerPayUrl: string | null;
+    amountDueTodayFjd: number;
+    amountDueTodayUsd: number;
+  } | null>(null);
+  const [payoneerPayerEmail, setPayoneerPayerEmail] = useState<string>('');
+  const [payoneerTransactionId, setPayoneerTransactionId] = useState<string>('');
+  const [remittanceProvider, setRemittanceProvider] = useState<'Western Union' | 'WorldRemit' | 'Remitly'>('Western Union');
+  const [remittanceStepData, setRemittanceStepData] = useState<{
+    bookingRef: string;
+    remittanceProvider: 'Western Union' | 'WorldRemit' | 'Remitly';
+    providerUrl: string;
+    recipientName: string;
+    recipientPhone: string | null;
+    instructions: string | null;
+    amountDueTodayFjd: number;
+    amountDueTodayUsd: number;
+  } | null>(null);
+  const [remittanceSenderName, setRemittanceSenderName] = useState<string>('');
+  const [remittanceReference, setRemittanceReference] = useState<string>('');
 
-  // Confirmed booking record
+  // Confirmed / Held booking record
   const [confirmedBooking, setConfirmedBooking] = useState<BookingRecord | null>(null);
 
-  // Per-listing original vendor rates with silent 5% applied (no fee mentioned to customers)
+  // Shared authoritative vendor rates with silent 5% platform markup
   const availableOptions = useMemo(() => {
     if (!item) return [];
-
-    const withMarkup = (vendorPrice: number) => Math.round(vendorPrice * 1.05);
-
-    const listingOptionsMap: Record<string, { name: string; pricePerUnit: number; description: string }[]> = {
-      // Accommodations (nightly rates = vendor rate + 5%)
-      'acc-1': [
-        { name: 'Deluxe Beachfront Bure', pricePerUnit: withMarkup(1800), description: 'Direct white-sand beachfront access, daybed pavilion, king bed' },
-        { name: 'Beachfront Bure with Private Plunge Pool', pricePerUnit: withMarkup(2400), description: 'Private plunge pool, walled courtyard garden, sunset views' },
-        { name: 'Over-Water Bure', pricePerUnit: withMarkup(3200), description: 'Iconic overwater lagoon bure perched above the marine sanctuary' }
-      ],
-      'acc-2': [
-        { name: 'Ocean Breeze Room', pricePerUnit: withMarkup(580), description: 'Spacious contemporary room with private balcony & Talai welcome' },
-        { name: 'Plantation Bure', pricePerUnit: withMarkup(850), description: 'Traditional Fijian thatched bure with vaulted tapa-lined ceiling' },
-        { name: 'Ocean View Suite', pricePerUnit: withMarkup(1150), description: 'Panoramic Coral Coast suite with Talai Butler service' }
-      ],
-      'acc-3': [
-        { name: 'Heritage Room', pricePerUnit: withMarkup(420), description: 'Restored 1914 colonial wing overlooking manicured tropical gardens' },
-        { name: 'Harbour View King', pricePerUnit: withMarkup(600), description: 'Private verandah facing Suva Harbour and Joske\'s Thumb mountains' },
-        { name: 'Royal Suite', pricePerUnit: withMarkup(850), description: 'Grand harbourfront suite with separate living salon & dining area' }
-      ],
-      'acc-4': [
-        { name: 'Traditional Single Bure', pricePerUnit: withMarkup(95), description: 'Authentic thatched village bure with home-cooked meals & sevusevu' },
-        { name: 'Private Family Bure', pricePerUnit: withMarkup(140), description: 'Spacious woven-reed family bure with meals, river swim & village guide' }
-      ],
-      'acc-5': [
-        { name: 'Safari Dorm Tent', pricePerUnit: withMarkup(120), description: 'Social beachfront safari bunk metres from the Manta Ray channel' },
-        { name: 'Beachfront Safari Tent', pricePerUnit: withMarkup(220), description: 'Private canvas beachfront tent with queen bed & ocean deck' },
-        { name: 'Ensuite Island Bure', pricePerUnit: withMarkup(350), description: 'Private tropical bure with ensuite open-air bathroom & sunrise deck' }
-      ],
-      'acc-6': [
-        { name: 'Gardenview Bure', pricePerUnit: withMarkup(1650), description: 'Luxury eco-bure amidst palms, all-inclusive organic farm dining' },
-        { name: 'Oceanfront Bure', pricePerUnit: withMarkup(2150), description: 'Private deck overlooking Savusavu Bay with oceanfront lounge' },
-        { name: 'The Villa', pricePerUnit: withMarkup(2800), description: 'Signature clifftop ocean villa with private infinity pool' }
-      ],
-      'acc-7': [
-        { name: 'Premium Dorm', pricePerUnit: withMarkup(140), description: 'Modern air-conditioned beachfront dorm steps from Wailoaloa Beach' },
-        { name: 'Self-Contained Studio Apartment', pricePerUnit: withMarkup(200), description: 'Kitchenette studio with private balcony near Nadi Airport' },
-        { name: 'Deluxe Ocean View Room', pricePerUnit: withMarkup(280), description: 'Beachfront king room overlooking Nadi Bay and Mamanuca sunsets' }
-      ],
-      'acc-8': [
-        { name: 'Two-Bedroom Ocean Villa', pricePerUnit: withMarkup(490), description: 'Clifftop villa with full kitchen & views over Somosomo Strait' },
-        { name: 'Three-Bedroom Plantation Estate', pricePerUnit: withMarkup(980), description: 'Private plunge pool estate overlooking the Rainbow Reef' }
-      ],
-
-      // Food & Restaurants (per-person rates = vendor rate + 5%)
-      'food-1': [
-        { name: 'Traditional Fijian Table (Per Person)', pricePerUnit: withMarkup(35), description: 'Walu Kokoda, Rourou & traditional marina dining reservation' },
-        { name: 'Lovo Feast & Cultural Platter (Per Person)', pricePerUnit: withMarkup(65), description: 'Full earth-oven lovo platter, cassava & tropical banana dessert' }
-      ],
-      'food-2': [
-        { name: 'Floating Bar Pass & Woodfired Pizza (Per Person)', pricePerUnit: withMarkup(60), description: 'Platform access with woodfired pizza & reef snorkel gear' },
-        { name: 'VIP Sundeck Daybed & Cocktails (Per Person)', pricePerUnit: withMarkup(120), description: 'Reserved upper-deck daybed, woodfired dining & craft cocktails' }
-      ],
-      'food-3': [
-        { name: 'Private Islet Seafood Dinner (Per Person)', pricePerUnit: withMarkup(85), description: 'Fresh line-caught coral trout or chargrill table on the sand' },
-        { name: 'Mud Crab & Rock Lobster Tasting (Per Person)', pricePerUnit: withMarkup(160), description: 'Chef\'s island catch platter with garlic butter mud crab & lobster' }
-      ],
-      'food-4': [
-        { name: 'Local Curry & Mahi-Mahi Table (Per Person)', pricePerUnit: withMarkup(18), description: 'Fresh beer-battered mahi-mahi or slow-cooked goat curry & roti' },
-        { name: 'Family Seafood & Juice Platter (Per Person)', pricePerUnit: withMarkup(35), description: 'Mixed Fijian & Indo-Fijian feast with fresh papaya lime smoothies' }
-      ],
-      'food-5': [
-        { name: 'Courtyard Entry & Welcome Drink (Per Person)', pricePerUnit: withMarkup(20), description: 'Priority courtyard entry with Fiji Bitter or Island Rum Punch' },
-        { name: 'VIP Lounge Table & Drinks Credit (Per Person)', pricePerUnit: withMarkup(50), description: 'Reserved reggae courtyard booth with bar bites & cocktail pitcher' }
-      ],
-
-      // Transport (per-person rates = vendor rate + 5%)
-      'trans-1': [
-        { name: 'Shared Shuttle · Nadi Airport to Denarau', pricePerUnit: withMarkup(25), description: 'Air-conditioned coach directly from arrivals with shell lei greeting' },
-        { name: 'Shared Coach · Nadi Airport to Coral Coast', pricePerUnit: withMarkup(55), description: 'Direct highway transfer to Coral Coast & Pacific Harbour resorts' },
-        { name: 'Express Coach · Nadi Airport to Suva', pricePerUnit: withMarkup(95), description: 'Full scenic Queens Road airport express transfer to Suva' }
-      ],
-      'trans-2': [
-        { name: 'Mamanuca Islands One-Way Ferry', pricePerUnit: withMarkup(140), description: 'High-speed catamaran from Port Denarau to Mamanuca resorts' },
-        { name: 'Yasawa Islands Catamaran Transfer', pricePerUnit: withMarkup(280), description: 'Yasawa Flyer high-speed scenic island transfer' }
-      ],
-      'trans-3': [
-        { name: 'One-Way Express Coach (Nadi - Suva)', pricePerUnit: withMarkup(22.5), description: 'Reserved seat on air-conditioned Coral Coast express coach' },
-        { name: 'Return Express Coach Pass (Nadi - Suva)', pricePerUnit: withMarkup(45), description: 'Flexible round-trip coastal highway coach pass' }
-      ],
-      'trans-4': [
-        { name: 'Nadi - Suva Domestic Flight (One Way)', pricePerUnit: withMarkup(160), description: 'Short scenic hop across Viti Levu highlands' },
-        { name: 'Outer Islands Flight (Savusavu / Taveuni / Kadavu)', pricePerUnit: withMarkup(350), description: 'Direct reef-view domestic flight with luggage allowance' }
-      ],
-      'trans-5': [
-        { name: 'Airport to Denarau Metered Taxi Voucher', pricePerUnit: withMarkup(25), description: 'Licensed yellow taxi pickup directly outside Nadi arrivals' },
-        { name: 'Half-Day Private Town & Mud Pool Taxi', pricePerUnit: withMarkup(90), description: 'Dedicated licensed driver for Nadi Town, Temple & Sabeto' }
-      ],
-      'trans-6': [
-        { name: 'Suva to Ovalau / Levuka (Bus + Ferry)', pricePerUnit: withMarkup(55), description: 'Combined coach to Natovi Jetty and ferry to Buresala' },
-        { name: 'Suva to Vanua Levu (Bus + Ferry)', pricePerUnit: withMarkup(75), description: 'Combined coach and roll-on ferry to Nabouwalu' }
-      ],
-
-      // Attractions (per-person rates = vendor rate + 5%)
-      'attr-1': [
-        { name: 'Public Beach Access (Free)', pricePerUnit: 0, description: 'All-tide white-sand lagoon swimming & beach relaxation' },
-        { name: 'Guided Beach Horseback Ride & Coconut Tasting', pricePerUnit: withMarkup(45), description: 'Hosted coastal horse ride along Natadola Bay with villagers' }
-      ],
-      'attr-2': [
-        { name: 'Bouma Park & Tavoro Falls Entry Pass', pricePerUnit: withMarkup(30), description: 'Supports Bouma village school & clinic; access to all 3 waterfalls' },
-        { name: 'Guided 3-Waterfall Rainforest Hike', pricePerUnit: withMarkup(65), description: 'Includes park entry pass and knowledgeable community trail guide' }
-      ],
-      'attr-3': [
-        { name: 'Sigatoka Sand Dunes Entry Pass', pricePerUnit: withMarkup(15), description: 'National Park trail access to 60m dunes & mahogany forest' },
-        { name: 'Guided Lapita Heritage Dune Walk', pricePerUnit: withMarkup(40), description: 'Entry pass plus 2-hour archaeological & coastal vista tour' }
-      ],
-      'attr-4': [
-        { name: 'Garden Entry + Iced Tropical Punch', pricePerUnit: withMarkup(25), description: 'Access to 2,000+ orchid varieties, lily ponds & rainforest walk' }
-      ],
-      'attr-5': [
-        { name: 'Temple Entry & Sarong Loan', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Includes courtyard entry and traditional sarong loan' },
-        { name: 'Entry + Cultural Architecture Walk', pricePerUnit: withMarkup(20), description: 'Guided explanation of Dravidian murals & temple traditions' }
-      ],
-      'attr-6': [
-        { name: 'Self-Guided Heritage Walk (Free)', pricePerUnit: 0, description: 'Explore 19th-century Beach Street & Deed of Cession monument' },
-        { name: 'Guided UNESCO Port & Museum Tour', pricePerUnit: withMarkup(35), description: 'Local historian walk through Ovalau colonial landmarks' }
-      ],
-
-      // Activities (per-person rates = vendor rate + 5%)
-      'act-1': [
-        { name: '2-Tank Bull Shark Sanctuary Dive', pricePerUnit: withMarkup(420), description: 'Certified reef dive including marine park conservation levy' },
-        { name: 'Full Gear + Marine Conservation Dive Package', pricePerUnit: withMarkup(550), description: '2 shark dives, full rental equipment & surface refreshments' }
-      ],
-      'act-2': [
-        { name: 'Half-Day Cloudbreak Boat Charter', pricePerUnit: withMarkup(190), description: 'Return boat charter from Port Denarau to Tavarua reef break' },
-        { name: 'Guided Surf Charter & Rescue Support', pricePerUnit: withMarkup(280), description: 'Experienced reef surf guide, forecast briefing & boat standby' }
-      ],
-      'act-3': [
-        { name: 'Half-Day River Safari & Village Feast', pricePerUnit: withMarkup(295), description: 'Custom jet boat ride, kava sevusevu ceremony & traditional feast' },
-        { name: 'Private Small-Group River Safari Charter', pricePerUnit: withMarkup(350), description: 'Priority seating with dedicated village host & photo package' }
-      ],
-      'act-4': [
-        { name: 'Lavena Coastal Walk Trail Pass', pricePerUnit: withMarkup(35), description: 'Community eco-project trail access to twin canyon waterfalls' },
-        { name: 'Guided Coastal Walk & Waterfall Swim', pricePerUnit: withMarkup(75), description: 'Includes trail pass, village guide & suspension bridge walk' }
-      ],
-      'act-5': [
-        { name: 'Tivua Island Tall Ship Day Cruise', pricePerUnit: withMarkup(249), description: 'Buffet lunch, coral nursery tour, kayaking & kava ceremony' },
-        { name: 'Tivua Island VIP Cruise + Intro Dive', pricePerUnit: withMarkup(340), description: 'Full day cruise plus guided introductory reef dive' }
-      ],
-
-      // Villages (per-person rates = vendor rate + 5%)
-      'vil-1': [
-        { name: 'Navala Village Day Tour & Sevusevu', pricePerUnit: withMarkup(35), description: 'Village entry contribution, Ba River swim & guided hall welcome' },
-        { name: 'Overnight Thatched Bure Homestay', pricePerUnit: withMarkup(140), description: 'Includes all 3 home-cooked meals, kava talanoa & host stay' }
-      ],
-
-      // Events
-      'event-1': [
-        { name: 'Open Waterfront Seating (Free)', pricePerUnit: 0, description: 'Free cultural meke & fire knife performance at Port Denarau' }
-      ],
-      'event-2': [
-        { name: 'Free Night Market Entry (Pay Food Stall Direct)', pricePerUnit: 0, description: 'Free entry to Suva Seafront Promenade food & music market' },
-        { name: 'Street Food Tasting Voucher', pricePerUnit: withMarkup(15), description: 'Pre-loaded tasting pass for Kokoda, lovo buns & fresh juice' }
-      ],
-      'event-3': [
-        { name: 'Embankment Match Pass', pricePerUnit: withMarkup(15), description: 'Full-day access to Coral Coast 7s rugby at Lawaqa Park' },
-        { name: 'Covered Grandstand Match Pass', pricePerUnit: withMarkup(30), description: 'Reserved grandstand seating for international 7s matches' }
-      ],
-      'event-4': [
-        { name: 'Festival Grounds Entry (Free)', pricePerUnit: 0, description: 'Free entry to Albert Park cultural shows & parades' }
-      ],
-      'event-5': [
-        { name: 'Spectator Shoreline Pass (Free)', pricePerUnit: 0, description: 'Free island spectator viewing at Musket Cove Marina' },
-        { name: 'Yacht Regatta Hospitality & BBQ Pass', pricePerUnit: withMarkup(65), description: 'Includes island beach BBQ & live band evening pass' }
-      ],
-      'event-6': [
-        { name: 'Bula Festival Grounds Pass', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Full evening festival access at Prince Charles Park' }
-      ]
-    };
-
-    if (listingOptionsMap[item.id]) {
-      return listingOptionsMap[item.id];
-    }
-
-    if (item.category === 'village') {
-      return [
-        { name: 'Day Cultural Visit & Sevusevu Ceremony', pricePerUnit: withMarkup(65), description: 'Includes village entrance contribution & guided cultural welcome' },
-        { name: 'Overnight Traditional Bure Homestay', pricePerUnit: withMarkup(130), description: 'Includes all 3 meals, host family immersion & evening kava talanoa' }
-      ];
-    }
-
-    return [
-      { name: 'Standard Reservation Pass', pricePerUnit: withMarkup(50), description: 'Guaranteed instant booking confirmation' }
-    ];
+    return getBookingOptionsForListing(item.id, item.category);
   }, [item]);
 
   // Keep selectedOption synchronized with current item options
-  React.useEffect(() => {
+  useEffect(() => {
     if (availableOptions.length > 0) {
-      const stillValid = availableOptions.some(o => o.name === selectedOption);
+      const stillValid = availableOptions.some((o) => o.name === selectedOption);
       if (!stillValid) {
         setSelectedOption(availableOptions[0].name);
       }
     }
   }, [availableOptions, selectedOption]);
 
-  // Reset modal flow cleanly when opening a new listing
-  React.useEffect(() => {
-    if (isOpen && item) {
+  // Check live M-PAiSA, PayPal, Payoneer & Stripe readiness whenever booking modal opens
+  useEffect(() => {
+    if (!isOpen) return;
+    fetch('/api/payments/config')
+      .then((r) => r.json())
+      .then((data) => {
+        setGatewayConfig({
+          loaded: true,
+          stripeConfigured: Boolean(data.stripeConfigured),
+          stripeMode: data.stripeMode || 'unconfigured',
+          mpaisaEnabled: Boolean(data.mpaisaEnabled),
+          mpaisaNumber: data.mpaisaNumber || null,
+          mpaisaBusinessName: data.mpaisaBusinessName || 'FIJI HAPS',
+          paypalEnabled: Boolean(data.paypalEnabled),
+          paypalApiConfigured: Boolean(data.paypalApiConfigured),
+          paypalMode: data.paypalMode || 'direct',
+          paypalAccount: data.paypalAccount || null,
+          paypalMeHandle: data.paypalMeHandle || null,
+          payoneerEnabled: Boolean(data.payoneerEnabled),
+          payoneerEmail: data.payoneerEmail || null,
+          payoneerPayDetails: data.payoneerPayDetails || null,
+          remittanceEnabled: Boolean(data.remittanceEnabled),
+          remittanceRecipientName: data.remittanceRecipientName || 'FIJI HAPS',
+          remittancePhone: data.remittancePhone || null,
+          remittanceInstructions: data.remittanceInstructions || null,
+          fjdToUsdRate: typeof data.fjdToUsdRate === 'number' ? data.fjdToUsdRate : 0.45,
+        });
+      })
+      .catch(() => {
+        setGatewayConfig({
+          loaded: true,
+          stripeConfigured: false,
+          stripeMode: 'unconfigured',
+          mpaisaEnabled: false,
+          mpaisaNumber: null,
+          mpaisaBusinessName: 'FIJI HAPS',
+          paypalEnabled: false,
+          paypalApiConfigured: false,
+          paypalMode: 'direct',
+          paypalAccount: null,
+          paypalMeHandle: null,
+          payoneerEnabled: false,
+          payoneerEmail: null,
+          payoneerPayDetails: null,
+          remittanceEnabled: false,
+          remittanceRecipientName: 'FIJI HAPS',
+          remittancePhone: null,
+          remittanceInstructions: null,
+          fjdToUsdRate: 0.45,
+        });
+      });
+  }, [isOpen]);
+
+  // Reset modal flow cleanly when opening a new listing OR show verified E-Ticket directly
+  useEffect(() => {
+    if (!isOpen) return;
+    if (initialConfirmedBooking) {
+      setConfirmedBooking(initialConfirmedBooking);
+      setStep(4);
+      setPaymentError(null);
+      setGuestError(null);
+      setCheckoutRedirectUrl(null);
+      setPaypalApproveUrl(null);
+      setMpaisaStepData(null);
+      setPaypalStepData(null);
+      setPayoneerStepData(null);
+      setRemittanceStepData(null);
+      return;
+    }
+    if (item) {
       setStep(1);
       setConfirmedBooking(null);
       setPaymentMethod('credit_card');
+      setPaymentChannel('mpaisa');
+      setMpaisaStepData(null);
+      setMpaisaReceiptId('');
+      setPaypalStepData(null);
+      setPaypalTransactionId('');
+      setPayoneerStepData(null);
+      setPayoneerTransactionId('');
+      setRemittanceStepData(null);
+      setRemittanceReference('');
+      setPaypalApproveUrl(null);
+      setPaymentError(null);
+      setGuestError(null);
+      setCheckoutRedirectUrl(null);
+      setCopiedVoucher(false);
+      setCopiedMpaisaTarget(false);
+      setCopiedPaypalTarget(false);
+      setCopiedPayoneerTarget(false);
+      setCopiedRemitPhone(false);
     }
-  }, [isOpen, item?.id]);
+  }, [isOpen, item?.id, initialConfirmedBooking]);
 
-  // Calculate nights for accommodation
-  const nights = useMemo(() => {
-    if (!item || item.category !== 'accommodation') return 1;
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const diffTime = Math.abs(end.getTime() - start.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    return diffDays > 0 ? diffDays : 1;
-  }, [startDate, endDate, item?.category]);
-
-  // Calculate pricing
-  const currentOptionObj = availableOptions.find(o => o.name === selectedOption) || availableOptions[0] || { pricePerUnit: 100 };
-  const basePrice = currentOptionObj.pricePerUnit;
-  
-  const totalPriceFjd = useMemo(() => {
-    if (!item) return 0;
-    if (item.category === 'accommodation') {
-      return Math.round(basePrice * nights);
+  const pricing = useMemo(() => {
+    if (!item) {
+      return {
+        optionSelected: '',
+        nights: 1,
+        adults: 1,
+        children: 0,
+        totalPriceFjd: 0,
+        amountDueTodayFjd: 0,
+        balanceDueFjd: 0,
+      };
     }
-    // Per person for food, activities, transport, attractions, villages, events
-    const guestCount = adults + (children * 0.5);
-    return Math.round(basePrice * guestCount);
-  }, [item?.category, basePrice, nights, adults, children]);
+    return calculateAuthoritativeBookingPricing({
+      listingId: item.id,
+      category: item.category,
+      optionSelected: selectedOption,
+      startDate,
+      endDate,
+      adults,
+      children,
+      paymentMethod,
+    });
+  }, [item, selectedOption, startDate, endDate, adults, children, paymentMethod]);
 
-  // Customer chooses either Full Payment (100%) or 30% Deposit
+  const nights = pricing.nights;
+  const totalPriceFjd = pricing.totalPriceFjd;
   const deposit30Fjd = Math.round(totalPriceFjd * 0.30);
-  const amountDueTodayFjd = paymentMethod === 'deposit_online_balance_arrival' ? deposit30Fjd : totalPriceFjd;
-  const balanceDueFjd = totalPriceFjd - amountDueTodayFjd;
+  const amountDueTodayFjd = pricing.amountDueTodayFjd;
+  const balanceDueFjd = pricing.balanceDueFjd;
+  const amountDueTodayUsd =
+    amountDueTodayFjd > 0
+      ? Math.max(1, Math.round(amountDueTodayFjd * (gatewayConfig.fjdToUsdRate || 0.45) * 100) / 100)
+      : 0;
 
-  if (!isOpen || !item) return null;
+  const displayListingName = item?.name || confirmedBooking?.listingName || 'Fiji Reservation';
+  const displayCategory = item?.category || confirmedBooking?.category || 'booking';
 
-  // Generate Booking and post to backend
+  if (!isOpen || (!item && !confirmedBooking)) return null;
+
+  // Create real Stripe Checkout session on the server (or confirm $0 free reservation)
   const handleConfirmBooking = async () => {
+    if (!item) return;
     setIsSubmitting(true);
-    const voucherRef = `FJ-HAPS-${Math.floor(10000 + Math.random() * 90000)}`;
-    const providerEmail = item.contact?.email || `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
+    setPaymentError(null);
+    setCheckoutRedirectUrl(null);
+
+    const providerEmail =
+      item.contact?.email ||
+      `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
     const providerPhone = item.contact?.phone || '+679 672 2000';
 
-    const newBooking: BookingRecord = {
-      id: `BK-${Date.now()}`,
-      listingId: item.id,
-      listingName: item.name,
-      category: item.category,
-      subType: item.subType,
-      locationName: item.locationName,
-      image: item.image,
-      createdAt: new Date().toISOString(),
-      status: 'confirmed',
-      startDate,
-      endDate: item.category === 'accommodation' ? endDate : undefined,
-      timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
-      guests: { adults, children },
-      optionSelected: selectedOption || 'Standard',
-      totalPriceFjd,
-      depositAmountFjd: amountDueTodayFjd,
-      balanceDueFjd,
-      commissionRate: 0.10,
-      paymentMethod,
-      providerEmail,
-      providerPhone,
-      guestInfo: {
-        fullName: fullName || 'Tourist Guest',
-        email: email || 'traveler@fijihaps.com',
-        phone: phone || '+679 900 1234',
-        country,
-        flightNumber,
-        specialRequests
-      },
-      voucherCode: voucherRef
-    };
-
     try {
-      // Send to Express backend API to calculate 10% platform commission & dispatch confirmations
-      await fetch('/api/bookings', {
+      const res = await fetch('/api/payments/create-checkout-session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newBooking)
+        body: JSON.stringify({
+          listingId: item.id,
+          listingName: item.name,
+          category: item.category,
+          subType: item.subType,
+          locationName: item.locationName,
+          optionSelected: pricing.optionSelected,
+          startDate,
+          endDate: item.category === 'accommodation' ? endDate : undefined,
+          timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
+          adults,
+          children,
+          paymentMethod,
+          providerEmail,
+          providerPhone,
+          guestInfo: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country,
+            flightNumber: flightNumber.trim(),
+            specialRequests: specialRequests.trim(),
+          },
+        }),
       });
-    } catch (err) {
-      console.log('Processed booking locally:', err);
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setPaymentError(
+          data.error ||
+            'Unable to initiate secure Stripe payment. Please check your details and try again.'
+        );
+        return;
+      }
+
+      // Free ($0) attractions/events confirm immediately without card processing
+      if (data.freeBooking && data.booking) {
+        const record: BookingRecord = {
+          ...data.booking,
+          image: item.image,
+        };
+        setConfirmedBooking(record);
+        onBookingConfirmed(record);
+        setStep(4);
+        return;
+      }
+
+      if (data.checkoutUrl) {
+        const safeCheckoutUrl = toSafeHttpUrl(data.checkoutUrl);
+        if (!safeCheckoutUrl) {
+          setPaymentError('Received an invalid Stripe Checkout URL. Please try again.');
+          return;
+        }
+        setCheckoutRedirectUrl(safeCheckoutUrl);
+        try {
+          if (window.self === window.top) {
+            window.location.href = safeCheckoutUrl;
+          } else if (window.top) {
+            window.top.location.href = safeCheckoutUrl;
+          }
+        } catch {
+          // Cross-origin iframe preview blocks top-level programmatic navigation; show direct top-level link button
+        }
+        return;
+      }
+
+      setPaymentError('Checkout session created without a redirect URL. Please try again.');
+    } catch {
+      setPaymentError('Network error while connecting to the payment gateway. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step A for M-PAiSA: Create held checkout & return pay-to till/number
+  const handleInitiateMpaisa = async () => {
+    if (!item) return;
+    setIsSubmitting(true);
+    setPaymentError(null);
+
+    const providerEmail =
+      item.contact?.email ||
+      `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
+    const providerPhone = item.contact?.phone || '+679 672 2000';
+
+    try {
+      const res = await fetch('/api/payments/mpaisa/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: item.id,
+          listingName: item.name,
+          category: item.category,
+          subType: item.subType,
+          locationName: item.locationName,
+          optionSelected: pricing.optionSelected,
+          startDate,
+          endDate: item.category === 'accommodation' ? endDate : undefined,
+          timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
+          adults,
+          children,
+          paymentMethod,
+          providerEmail,
+          providerPhone,
+          guestInfo: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country,
+            flightNumber: flightNumber.trim(),
+            specialRequests: specialRequests.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setPaymentError(
+          data.error ||
+            'Unable to start M-PAiSA payment right now. Please try again.'
+        );
+        return;
+      }
+
+      if (data.freeBooking && data.booking) {
+        const record: BookingRecord = {
+          ...data.booking,
+          image: item.image,
+        };
+        setConfirmedBooking(record);
+        onBookingConfirmed(record);
+        setStep(4);
+        return;
+      }
+
+      setMpaisaStepData({
+        bookingRef: data.bookingRef,
+        mpaisaNumber: data.mpaisaNumber,
+        mpaisaBusinessName: data.mpaisaBusinessName || 'FIJI HAPS',
+        amountDueTodayFjd: data.amountDueTodayFjd,
+      });
+      if (!mpaisaSenderPhone.trim() && phone.trim()) {
+        setMpaisaSenderPhone(phone.trim());
+      }
+    } catch {
+      setPaymentError('Network error while connecting to FIJI HAPS M-PAiSA checkout.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step B for M-PAiSA: Customer submits Vodafone M-PAiSA Transaction / Receipt ID
+  const handleSubmitMpaisaReceipt = async () => {
+    if (!item || !mpaisaStepData) return;
+    if (mpaisaSenderPhone.replace(/[^0-9+]/g, '').length < 6) {
+      setPaymentError('Please enter the M-PAiSA mobile number you sent the payment from.');
+      return;
+    }
+    if (mpaisaReceiptId.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+      setPaymentError('Please enter your Vodafone M-PAiSA Receipt / Transaction ID from your SMS.');
+      return;
     }
 
-    setIsSubmitting(false);
-    setConfirmedBooking(newBooking);
-    onBookingConfirmed(newBooking);
-    setStep(4);
+    setIsSubmitting(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch('/api/payments/mpaisa/submit-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingRef: mpaisaStepData.bookingRef,
+          mpaisaSenderPhone: mpaisaSenderPhone.trim(),
+          mpaisaReceiptId: mpaisaReceiptId.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.booking) {
+        setPaymentError(data.error || 'Could not submit M-PAiSA receipt. Please verify your details.');
+        return;
+      }
+
+      const record: BookingRecord = {
+        ...data.booking,
+        image: item.image,
+      };
+      setConfirmedBooking(record);
+      onBookingConfirmed(record);
+      setStep(4);
+    } catch {
+      setPaymentError('Network error while submitting your M-PAiSA receipt.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step A for PayPal: Initiate PayPal API Order OR Direct PayPal.Me / PayPal Email Hold
+  const handleInitiatePaypal = async () => {
+    if (!item) return;
+    setIsSubmitting(true);
+    setPaymentError(null);
+    setPaypalApproveUrl(null);
+
+    const providerEmail =
+      item.contact?.email ||
+      `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
+    const providerPhone = item.contact?.phone || '+679 672 2000';
+
+    try {
+      const res = await fetch('/api/payments/paypal/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: item.id,
+          listingName: item.name,
+          category: item.category,
+          subType: item.subType,
+          locationName: item.locationName,
+          optionSelected: pricing.optionSelected,
+          startDate,
+          endDate: item.category === 'accommodation' ? endDate : undefined,
+          timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
+          adults,
+          children,
+          paymentMethod,
+          providerEmail,
+          providerPhone,
+          guestInfo: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country,
+            flightNumber: flightNumber.trim(),
+            specialRequests: specialRequests.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setPaymentError(
+          data.error ||
+            'Unable to start PayPal payment right now. Please try again.'
+        );
+        return;
+      }
+
+      if (data.freeBooking && data.booking) {
+        const record: BookingRecord = {
+          ...data.booking,
+          image: item.image,
+        };
+        setConfirmedBooking(record);
+        onBookingConfirmed(record);
+        setStep(4);
+        return;
+      }
+
+      if (data.mode === 'api' && data.approveUrl) {
+        const safeApproveUrl = toSafeHttpUrl(data.approveUrl);
+        if (!safeApproveUrl) {
+          setPaymentError('Received an invalid PayPal approval URL. Please try again.');
+          return;
+        }
+        setPaypalApproveUrl(safeApproveUrl);
+        try {
+          if (window.self === window.top) {
+            window.location.href = safeApproveUrl;
+          } else if (window.top) {
+            window.top.location.href = safeApproveUrl;
+          }
+        } catch {
+          // Cross-origin iframe preview blocks top-level programmatic navigation; show direct top-level button
+        }
+        return;
+      }
+
+      if (data.mode === 'direct') {
+        setPaypalStepData({
+          bookingRef: data.bookingRef,
+          paypalAccount: data.paypalAccount || null,
+          paypalMeHandle: data.paypalMeHandle || null,
+          paypalPayUrl: data.paypalPayUrl || null,
+          amountDueTodayFjd: data.amountDueTodayFjd,
+          amountDueTodayUsd: data.amountDueTodayUsd,
+        });
+        if (!paypalPayerEmail.trim() && email.trim()) {
+          setPaypalPayerEmail(email.trim());
+        }
+        return;
+      }
+
+      setPaymentError('PayPal checkout did not return a payment destination. Please try again.');
+    } catch {
+      setPaymentError('Network error while connecting to FIJI HAPS PayPal checkout.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step B for Direct PayPal: Customer submits PayPal Transaction ID & Payer Email
+  const handleSubmitPaypalReceipt = async () => {
+    if (!item || !paypalStepData) return;
+    if (!paypalPayerEmail.trim().includes('@')) {
+      setPaymentError('Please enter the PayPal email address you sent the payment from.');
+      return;
+    }
+    if (paypalTransactionId.replace(/[^a-zA-Z0-9-]/g, '').length < 5) {
+      setPaymentError('Please enter the PayPal Transaction ID from your PayPal receipt.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch('/api/payments/paypal/submit-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingRef: paypalStepData.bookingRef,
+          paypalPayerEmail: paypalPayerEmail.trim(),
+          paypalTransactionId: paypalTransactionId.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.booking) {
+        setPaymentError(data.error || 'Could not submit PayPal transaction ID. Please check your details.');
+        return;
+      }
+
+      const record: BookingRecord = {
+        ...data.booking,
+        image: item.image,
+      };
+      setConfirmedBooking(record);
+      onBookingConfirmed(record);
+      setStep(4);
+    } catch {
+      setPaymentError('Network error while submitting your PayPal transaction ID.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step A for Payoneer: Create held checkout & return Payoneer receiving details
+  const handleInitiatePayoneer = async () => {
+    if (!item) return;
+    setIsSubmitting(true);
+    setPaymentError(null);
+
+    const providerEmail =
+      item.contact?.email ||
+      `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
+    const providerPhone = item.contact?.phone || '+679 672 2000';
+
+    try {
+      const res = await fetch('/api/payments/payoneer/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: item.id,
+          listingName: item.name,
+          category: item.category,
+          subType: item.subType,
+          locationName: item.locationName,
+          optionSelected: pricing.optionSelected,
+          startDate,
+          endDate: item.category === 'accommodation' ? endDate : undefined,
+          timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
+          adults,
+          children,
+          paymentMethod,
+          providerEmail,
+          providerPhone,
+          guestInfo: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country,
+            flightNumber: flightNumber.trim(),
+            specialRequests: specialRequests.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setPaymentError(
+          data.error ||
+            'Unable to start Payoneer payment right now. Please try again.'
+        );
+        return;
+      }
+
+      if (data.freeBooking && data.booking) {
+        const record: BookingRecord = {
+          ...data.booking,
+          image: item.image,
+        };
+        setConfirmedBooking(record);
+        onBookingConfirmed(record);
+        setStep(4);
+        return;
+      }
+
+      setPayoneerStepData({
+        bookingRef: data.bookingRef,
+        payoneerEmail: data.payoneerEmail || null,
+        payoneerPayDetails: data.payoneerPayDetails || null,
+        payoneerPayUrl: data.payoneerPayUrl || null,
+        amountDueTodayFjd: data.amountDueTodayFjd,
+        amountDueTodayUsd: data.amountDueTodayUsd,
+      });
+      if (!payoneerPayerEmail.trim() && email.trim()) {
+        setPayoneerPayerEmail(email.trim());
+      }
+    } catch {
+      setPaymentError('Network error while connecting to FIJI HAPS Payoneer checkout.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step B for Payoneer: Customer submits Payoneer Transaction / Reference ID
+  const handleSubmitPayoneerReceipt = async () => {
+    if (!item || !payoneerStepData) return;
+    if (!payoneerPayerEmail.trim().includes('@')) {
+      setPaymentError('Please enter the email address used for your Payoneer payment.');
+      return;
+    }
+    if (payoneerTransactionId.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+      setPaymentError('Please enter your Payoneer Transaction / Reference ID.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch('/api/payments/payoneer/submit-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingRef: payoneerStepData.bookingRef,
+          payoneerPayerEmail: payoneerPayerEmail.trim(),
+          payoneerTransactionId: payoneerTransactionId.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.booking) {
+        setPaymentError(data.error || 'Could not submit Payoneer reference ID. Please check your details.');
+        return;
+      }
+
+      const record: BookingRecord = {
+        ...data.booking,
+        image: item.image,
+      };
+      setConfirmedBooking(record);
+      onBookingConfirmed(record);
+      setStep(4);
+    } catch {
+      setPaymentError('Network error while submitting your Payoneer reference ID.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step A for Western Union / WorldRemit / Remitly: Create held checkout & show Fiji M-PAiSA / recipient details
+  const handleInitiateRemittance = async () => {
+    if (!item) return;
+    setIsSubmitting(true);
+    setPaymentError(null);
+
+    const providerEmail =
+      item.contact?.email ||
+      `reservations@${item.name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com.fj`;
+    const providerPhone = item.contact?.phone || '+679 672 2000';
+
+    try {
+      const res = await fetch('/api/payments/remittance/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          listingId: item.id,
+          listingName: item.name,
+          category: item.category,
+          subType: item.subType,
+          locationName: item.locationName,
+          optionSelected: pricing.optionSelected,
+          startDate,
+          endDate: item.category === 'accommodation' ? endDate : undefined,
+          timeSlot: item.category !== 'accommodation' ? timeSlot : undefined,
+          adults,
+          children,
+          paymentMethod,
+          remittanceProvider,
+          providerEmail,
+          providerPhone,
+          guestInfo: {
+            fullName: fullName.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            country,
+            flightNumber: flightNumber.trim(),
+            specialRequests: specialRequests.trim(),
+          },
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        setPaymentError(
+          data.error ||
+            `Unable to start ${remittanceProvider} transfer right now. Please try again.`
+        );
+        return;
+      }
+
+      if (data.freeBooking && data.booking) {
+        const record: BookingRecord = {
+          ...data.booking,
+          image: item.image,
+        };
+        setConfirmedBooking(record);
+        onBookingConfirmed(record);
+        setStep(4);
+        return;
+      }
+
+      setRemittanceStepData({
+        bookingRef: data.bookingRef,
+        remittanceProvider: data.remittanceProvider || remittanceProvider,
+        providerUrl: data.providerUrl || 'https://www.westernunion.com/',
+        recipientName: data.recipientName || 'FIJI HAPS',
+        recipientPhone: data.recipientPhone || null,
+        instructions: data.instructions || null,
+        amountDueTodayFjd: data.amountDueTodayFjd,
+        amountDueTodayUsd: data.amountDueTodayUsd,
+      });
+      if (!remittanceSenderName.trim() && fullName.trim()) {
+        setRemittanceSenderName(fullName.trim());
+      }
+    } catch {
+      setPaymentError(`Network error while connecting to FIJI HAPS ${remittanceProvider} checkout.`);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Step B for Remittance: Customer submits MTCN / Transfer Reference ID
+  const handleSubmitRemittanceReceipt = async () => {
+    if (!item || !remittanceStepData) return;
+    if (remittanceSenderName.trim().length < 2) {
+      setPaymentError('Please enter the sender full name shown on your transfer receipt.');
+      return;
+    }
+    if (remittanceReference.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+      setPaymentError('Please enter your MTCN or Transfer Reference Number.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setPaymentError(null);
+    try {
+      const res = await fetch('/api/payments/remittance/submit-receipt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookingRef: remittanceStepData.bookingRef,
+          remittanceProvider,
+          remittanceSenderName: remittanceSenderName.trim(),
+          remittanceReference: remittanceReference.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.booking) {
+        setPaymentError(data.error || 'Could not submit transfer reference. Please check your details.');
+        return;
+      }
+
+      const record: BookingRecord = {
+        ...data.booking,
+        image: item.image,
+      };
+      setConfirmedBooking(record);
+      onBookingConfirmed(record);
+      setStep(4);
+    } catch {
+      setPaymentError('Network error while submitting your transfer reference.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleClose = () => {
     setStep(1);
     setConfirmedBooking(null);
+    setPaymentError(null);
+    setGuestError(null);
+    setCheckoutRedirectUrl(null);
+    setPaypalApproveUrl(null);
+    setMpaisaStepData(null);
+    setMpaisaReceiptId('');
+    setPaypalStepData(null);
+    setPaypalTransactionId('');
+    setPayoneerStepData(null);
+    setPayoneerTransactionId('');
+    setRemittanceStepData(null);
+    setRemittanceReference('');
     onClose();
   };
 
@@ -383,10 +965,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="flex items-center gap-1.5 text-[11px] font-semibold text-teal-400 uppercase tracking-wider">
                 <span>Book Direct Through FIJI HAPS</span>
                 <span>·</span>
-                <span className="text-slate-300 capitalize">{item.category}</span>
+                <span className="text-slate-300 capitalize">{displayCategory}</span>
               </div>
               <h3 className="font-heading font-extrabold text-base sm:text-lg text-white truncate max-w-xs sm:max-w-sm">
-                {item.name}
+                {displayListingName}
               </h3>
             </div>
           </div>
@@ -423,7 +1005,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
         <div className="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
           
           {/* ================= STEP 1: DATES, TIMES, GUESTS & OPTIONS ================= */}
-          {step === 1 && (
+          {step === 1 && item && (
             <div className="space-y-4">
               
               {/* Option / Room / Package Selection */}
@@ -707,11 +1289,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
               </div>
 
+              {guestError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl text-xs font-semibold flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                  <span>{guestError}</span>
+                </div>
+              )}
+
               <div className="flex items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep(1)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  onClick={() => {
+                    setGuestError(null);
+                    setStep(1);
+                  }}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -719,12 +1311,35 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (!fullName.trim()) setFullName('Bula Tourist');
-                    if (!email.trim()) setEmail('traveler@fijihaps.com');
-                    if (!phone.trim()) setPhone('+679 999 8888');
+                    if (!fullName.trim()) {
+                      setGuestError('Please enter your full name as shown on your passport.');
+                      return;
+                    }
+                    if (!email.trim() || !email.includes('@')) {
+                      setGuestError('Please enter a valid email address for your e-ticket voucher.');
+                      return;
+                    }
+                    if (!phone.trim()) {
+                      setGuestError('Please enter a phone or WhatsApp number for arrival coordination.');
+                      return;
+                    }
+                    setGuestError(null);
+                    setPaymentError(null);
+                    if (!mpaisaSenderPhone.trim() && phone.trim()) {
+                      setMpaisaSenderPhone(phone.trim());
+                    }
+                    if (!paypalPayerEmail.trim() && email.trim()) {
+                      setPaypalPayerEmail(email.trim());
+                    }
+                    if (!payoneerPayerEmail.trim() && email.trim()) {
+                      setPayoneerPayerEmail(email.trim());
+                    }
+                    if (!remittanceSenderName.trim() && fullName.trim()) {
+                      setRemittanceSenderName(fullName.trim());
+                    }
                     setStep(3);
                   }}
-                  className="flex-1 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors shadow-md flex items-center justify-center gap-2"
+                  className="flex-1 py-3 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs sm:text-sm font-bold transition-colors shadow-md flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Proceed to Payment</span>
                   <ArrowRight className="w-4 h-4" />
@@ -735,123 +1350,754 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           )}
 
           {/* ================= STEP 3: FULL PAYMENT OR 30% DEPOSIT ================= */}
-          {step === 3 && (
+          {step === 3 && item && (
             <div className="space-y-4">
               <div>
                 <h4 className="font-heading font-bold text-sm text-slate-900 mb-1">
-                  Payment Schedule
+                  {totalPriceFjd === 0 ? 'Confirm Complimentary Reservation' : 'Payment Schedule'}
                 </h4>
                 <p className="text-xs text-slate-500">
-                  Choose whether to pay the full amount today or secure your booking with a 30% deposit.
+                  {totalPriceFjd === 0
+                    ? 'This public attraction or community experience is free to book.'
+                    : 'Choose whether to pay the full amount today or secure your booking with a 30% deposit.'}
                 </p>
               </div>
 
-              {/* Payment Choice Selector */}
-              <div className="space-y-2.5">
-                
-                {/* 1. Pay in Full Now (100%) */}
-                <div
-                  onClick={() => setPaymentMethod('credit_card')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
-                    paymentMethod === 'credit_card'
-                      ? 'bg-teal-50/80 border-teal-500 shadow-sm'
-                      : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 shrink-0 ${
-                    paymentMethod === 'credit_card' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
-                  }`}>
-                    {paymentMethod === 'credit_card' && <CheckCircle2 className="w-3.5 h-3.5" />}
+              {/* Payment Choice Selector (for paid bookings) */}
+              {totalPriceFjd > 0 && (
+                <div className="space-y-2.5">
+                  {/* 1. Pay in Full Now (100%) */}
+                  <div
+                    onClick={() => setPaymentMethod('credit_card')}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
+                      paymentMethod === 'credit_card'
+                        ? 'bg-teal-50/80 border-teal-500 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 shrink-0 ${
+                      paymentMethod === 'credit_card' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
+                    }`}>
+                      {paymentMethod === 'credit_card' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-heading font-extrabold text-sm text-slate-900">
+                          Pay in Full Now (100%)
+                        </span>
+                        <span className="text-xs font-mono font-extrabold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded shrink-0">
+                          FJD ${totalPriceFjd.toLocaleString()} today
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Settle the full reservation today with FJD $0 due on arrival.
+                      </p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-heading font-extrabold text-sm text-slate-900">
-                        Pay in Full Now (100%)
-                      </span>
-                      <span className="text-xs font-mono font-extrabold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded shrink-0">
-                        FJD ${totalPriceFjd.toLocaleString()} today
+
+                  {/* 2. Pay 30% Deposit Now */}
+                  <div
+                    onClick={() => {
+                      if (!mpaisaStepData && !paypalStepData && !payoneerStepData && !remittanceStepData) {
+                        setPaymentMethod('deposit_online_balance_arrival');
+                      }
+                    }}
+                    className={`p-4 rounded-2xl border transition-all flex items-start gap-3 ${
+                      mpaisaStepData || paypalStepData || payoneerStepData || remittanceStepData ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
+                    } ${
+                      paymentMethod === 'deposit_online_balance_arrival'
+                        ? 'bg-teal-50/80 border-teal-500 shadow-sm'
+                        : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 shrink-0 ${
+                      paymentMethod === 'deposit_online_balance_arrival' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
+                    }`}>
+                      {paymentMethod === 'deposit_online_balance_arrival' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-heading font-extrabold text-sm text-slate-900">
+                          Pay 30% Deposit Now
+                        </span>
+                        <span className="text-xs font-mono font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded shrink-0">
+                          FJD ${deposit30Fjd.toLocaleString()} today
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+                        Lock in your reservation today with 30% upfront and pay the remaining 70% balance (FJD ${(totalPriceFjd - deposit30Fjd).toLocaleString()}) directly upon arrival in Fiji.
+                      </p>
+                      <span className="inline-block mt-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
+                        Balance paid at check-in in Fiji
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Settle the full reservation today with FJD $0 due on arrival. Instant digital confirmation via Visa, MasterCard, or Amex.
-                    </p>
                   </div>
                 </div>
+              )}
 
-                {/* 2. Pay 30% Deposit Now */}
-                <div
-                  onClick={() => setPaymentMethod('deposit_online_balance_arrival')}
-                  className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
-                    paymentMethod === 'deposit_online_balance_arrival'
-                      ? 'bg-teal-50/80 border-teal-500 shadow-sm'
-                      : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center mt-0.5 shrink-0 ${
-                    paymentMethod === 'deposit_online_balance_arrival' ? 'border-teal-600 bg-teal-600 text-white' : 'border-slate-300'
-                  }`}>
-                    {paymentMethod === 'deposit_online_balance_arrival' && <CheckCircle2 className="w-3.5 h-3.5" />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-heading font-extrabold text-sm text-slate-900">
-                        Pay 30% Deposit Now
-                      </span>
-                      <span className="text-xs font-mono font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded shrink-0">
-                        FJD ${deposit30Fjd.toLocaleString()} today
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      Lock in your reservation today with 30% upfront and pay the remaining 70% balance (FJD ${(totalPriceFjd - deposit30Fjd).toLocaleString()}) directly upon arrival in Fiji.
-                    </p>
-                    <span className="inline-block mt-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
-                      Instant E-Ticket · Balance paid at check-in
-                    </span>
+              {/* Payment Channel Selector */}
+              {amountDueTodayFjd > 0 && !mpaisaStepData && !paypalStepData && !payoneerStepData && !remittanceStepData && (
+                <div className="space-y-2.5">
+                  <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider">
+                    Select Payment Method
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentChannel('mpaisa');
+                        setPaymentError(null);
+                        setPaypalApproveUrl(null);
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        paymentChannel === 'mpaisa'
+                          ? 'bg-rose-50/70 border-rose-500 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                          <Smartphone className="w-4 h-4 text-rose-600" />
+                          <span>Vodafone M-PAiSA</span>
+                        </span>
+                        {paymentChannel === 'mpaisa' && <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Instant Fiji transfer via App or *181# (FJD)
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentChannel('paypal');
+                        setPaymentError(null);
+                        setCheckoutRedirectUrl(null);
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        paymentChannel === 'paypal'
+                          ? 'bg-sky-50/80 border-sky-500 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                          <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-sky-600 text-white font-black text-[10px] italic">P</span>
+                          <span>PayPal</span>
+                        </span>
+                        {paymentChannel === 'paypal' && <CheckCircle2 className="w-4 h-4 text-sky-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        PayPal balance or card (USD ${amountDueTodayUsd.toFixed(2)})
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentChannel('payoneer');
+                        setPaymentError(null);
+                        setPaypalApproveUrl(null);
+                        setCheckoutRedirectUrl(null);
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        paymentChannel === 'payoneer'
+                          ? 'bg-orange-50/80 border-orange-500 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                          <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-black text-[9px]">P</span>
+                          <span>Payoneer</span>
+                        </span>
+                        {paymentChannel === 'payoneer' && <CheckCircle2 className="w-4 h-4 text-orange-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Global bank / card / Payoneer (USD ${amountDueTodayUsd.toFixed(2)})
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentChannel('stripe');
+                        setPaymentError(null);
+                        setPaypalApproveUrl(null);
+                      }}
+                      className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        paymentChannel === 'stripe'
+                          ? 'bg-teal-50/70 border-teal-500 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                          <CreditCard className="w-4 h-4 text-teal-600" />
+                          <span>Card (Stripe)</span>
+                        </span>
+                        {paymentChannel === 'stripe' && <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Visa, MasterCard, Apple Pay (FJD)
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPaymentChannel('remittance');
+                        setPaymentError(null);
+                        setPaypalApproveUrl(null);
+                        setCheckoutRedirectUrl(null);
+                      }}
+                      className={`sm:col-span-2 p-3 rounded-2xl border text-left transition-all cursor-pointer ${
+                        paymentChannel === 'remittance'
+                          ? 'bg-amber-50/80 border-amber-500 shadow-sm'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-heading font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5">
+                          <Globe className="w-4 h-4 text-amber-600" />
+                          <span>Western Union · WorldRemit · Remitly</span>
+                        </span>
+                        {paymentChannel === 'remittance' && <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />}
+                      </div>
+                      <p className="text-[11px] text-slate-600 mt-1">
+                        Send from AU, NZ, US, UK, or Canada straight to our Fiji M-PAiSA wallet (FJD ${amountDueTodayFjd.toLocaleString()} · ~USD ${amountDueTodayUsd.toFixed(2)})
+                      </p>
+                    </button>
                   </div>
                 </div>
-              </div>
+              )}
 
-              {/* Card Input (shown when total > 0) */}
-              {amountDueTodayFjd > 0 && (
+              {/* M-PAiSA Transfer Instructions & Receipt Form */}
+              {amountDueTodayFjd > 0 && paymentChannel === 'mpaisa' && (
                 <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
-                  <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
-                    <span className="font-bold text-slate-700">Card Payment Details</span>
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-700">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <Smartphone className="w-4 h-4 text-rose-600" />
+                      <span>Vodafone Fiji M-PAiSA Transfer (FJD)</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>256-bit Encrypted SSL</span>
+                      <span>Owner Verified</span>
+                    </div>
+                  </div>
+
+                  {!mpaisaStepData ? (
+                    <>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Click below to generate your FIJI HAPS booking reference and see the M-PAiSA transfer number/till for sending <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> from your M-PAiSA app or <code>*181#</code>.
+                      </p>
+                      {gatewayConfig.loaded && !gatewayConfig.mpaisaEnabled && (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
+                          <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong>M-PAiSA Setup Pending:</strong> The site owner has not entered their M-PAiSA receiving number in the Owner Portal yet.
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="bg-white border border-rose-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                        <div className="font-heading font-extrabold text-slate-900">
+                          Step 1 · Send Payment via M-PAiSA App or *181#
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 pt-1">
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Pay To M-PAiSA Number / Till</span>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <span className="font-mono font-extrabold text-sm text-rose-700">
+                                {mpaisaStepData.mpaisaNumber}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  navigator.clipboard?.writeText(mpaisaStepData.mpaisaNumber);
+                                  setCopiedMpaisaTarget(true);
+                                  setTimeout(() => setCopiedMpaisaTarget(false), 2500);
+                                }}
+                                className="text-[10px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-0.5 cursor-pointer"
+                              >
+                                {copiedMpaisaTarget ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                                <span>{copiedMpaisaTarget ? 'Copied' : 'Copy'}</span>
+                              </button>
+                            </div>
+                            <span className="text-[10px] text-slate-500 block mt-0.5">{mpaisaStepData.mpaisaBusinessName}</span>
+                          </div>
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount & Reference</span>
+                            <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
+                              FJD ${mpaisaStepData.amountDueTodayFjd.toLocaleString()}
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {mpaisaStepData.bookingRef}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="font-heading font-extrabold text-xs text-slate-900">
+                          Step 2 · Enter Your M-PAiSA Confirmation SMS Details
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Your M-PAiSA Phone Number *
+                            </label>
+                            <input
+                              type="tel"
+                              value={mpaisaSenderPhone}
+                              onChange={(e) => setMpaisaSenderPhone(e.target.value)}
+                              placeholder="e.g. +679 991 2345"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-500 text-slate-900 font-mono"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Vodafone Receipt / Txn ID *
+                            </label>
+                            <input
+                              type="text"
+                              value={mpaisaReceiptId}
+                              onChange={(e) => setMpaisaReceiptId(e.target.value.toUpperCase())}
+                              placeholder="e.g. MP260412991"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-teal-500 text-slate-900 font-mono uppercase"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* PayPal Checkout Instructions & Transaction Form */}
+              {amountDueTodayFjd > 0 && paymentChannel === 'paypal' && (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-sky-600 text-white font-black text-[11px] italic">P</span>
+                      <span>PayPal International Checkout (USD Equivalent)</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-sky-700">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{gatewayConfig.paypalApiConfigured ? 'PayPal Orders v2' : 'PayPal Verified'}</span>
+                    </div>
+                  </div>
+
+                  {!paypalStepData ? (
+                    <>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        PayPal settles in USD: <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> converts to <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> today.{' '}
+                        {gatewayConfig.paypalApiConfigured
+                          ? 'Click below to launch PayPal Checkout and receive an instant confirmed e-ticket upon approval.'
+                          : 'Click below to generate your FIJI HAPS booking reference and PayPal payment link.'}
+                      </p>
+                      {gatewayConfig.loaded && !gatewayConfig.paypalEnabled && (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
+                          <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong>PayPal Setup Pending:</strong> The site owner has not linked their PayPal email or PayPal.Me handle in the Owner Portal yet.
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="bg-white border border-sky-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                        <div className="font-heading font-extrabold text-slate-900">
+                          Step 1 · Send Exact USD Amount via PayPal
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Pay To PayPal Account</span>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <span className="font-mono font-extrabold text-xs text-sky-700 truncate">
+                                {paypalStepData.paypalAccount || `paypal.me/${paypalStepData.paypalMeHandle}`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const copyVal =
+                                    paypalStepData.paypalAccount ||
+                                    `https://www.paypal.com/paypalme/${paypalStepData.paypalMeHandle}`;
+                                  navigator.clipboard?.writeText(copyVal);
+                                  setCopiedPaypalTarget(true);
+                                  setTimeout(() => setCopiedPaypalTarget(false), 2500);
+                                }}
+                                className="text-[10px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-0.5 cursor-pointer shrink-0"
+                              >
+                                {copiedPaypalTarget ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                                <span>{copiedPaypalTarget ? 'Copied' : 'Copy'}</span>
+                              </button>
+                            </div>
+                          </div>
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount &amp; Note Ref</span>
+                            <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
+                              USD ${paypalStepData.amountDueTodayUsd.toFixed(2)}
+                              <span className="text-[11px] text-slate-500 font-normal ml-1">
+                                (FJD ${paypalStepData.amountDueTodayFjd.toLocaleString()})
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {paypalStepData.bookingRef}</span>
+                          </div>
+                        </div>
+
+                        {toSafeHttpUrl(paypalStepData.paypalPayUrl) && (
+                          <a
+                            href={toSafeHttpUrl(paypalStepData.paypalPayUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Open PayPal.Me to Pay USD ${paypalStepData.amountDueTodayUsd.toFixed(2)}</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="font-heading font-extrabold text-xs text-slate-900">
+                          Step 2 · Enter Your PayPal Receipt Details
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Your PayPal Email Address *
+                            </label>
+                            <input
+                              type="email"
+                              value={paypalPayerEmail}
+                              onChange={(e) => setPaypalPayerEmail(e.target.value)}
+                              placeholder="you@example.com"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-sky-500 text-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              PayPal Transaction ID *
+                            </label>
+                            <input
+                              type="text"
+                              value={paypalTransactionId}
+                              onChange={(e) => setPaypalTransactionId(e.target.value.toUpperCase())}
+                              placeholder="e.g. 9XY12345AB678901C"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-sky-500 text-slate-900 font-mono uppercase"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Payoneer Checkout Instructions & Transaction Form */}
+              {amountDueTodayFjd > 0 && paymentChannel === 'payoneer' && (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-black text-[11px]">P</span>
+                      <span>Payoneer Global Checkout (USD Equivalent)</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-orange-700">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Direct Fiji Bank Payout</span>
+                    </div>
+                  </div>
+
+                  {!payoneerStepData ? (
+                    <>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Payoneer settles in USD: <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> converts to <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> today. Click below to generate your FIJI HAPS booking reference and see the owner&apos;s Payoneer payment instructions.
+                      </p>
+                      {gatewayConfig.loaded && !gatewayConfig.payoneerEnabled && (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
+                          <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong>Payoneer Setup Pending:</strong> The site owner has not linked their Payoneer receiving email or payment details in the Owner Portal yet.
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="bg-white border border-orange-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                        <div className="font-heading font-extrabold text-slate-900">
+                          Step 1 · Send USD Payment via Payoneer
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Pay To Payoneer Account</span>
+                            <div className="flex items-center justify-between gap-1 mt-0.5">
+                              <span className="font-mono font-extrabold text-xs text-orange-700 truncate">
+                                {payoneerStepData.payoneerEmail || 'Payoneer Receiving Account'}
+                              </span>
+                              {payoneerStepData.payoneerEmail && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(payoneerStepData.payoneerEmail || '');
+                                    setCopiedPayoneerTarget(true);
+                                    setTimeout(() => setCopiedPayoneerTarget(false), 2500);
+                                  }}
+                                  className="text-[10px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-0.5 cursor-pointer shrink-0"
+                                >
+                                  {copiedPayoneerTarget ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                                  <span>{copiedPayoneerTarget ? 'Copied' : 'Copy'}</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount &amp; Note Ref</span>
+                            <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
+                              USD ${payoneerStepData.amountDueTodayUsd.toFixed(2)}
+                              <span className="text-[11px] text-slate-500 font-normal ml-1">
+                                (FJD ${payoneerStepData.amountDueTodayFjd.toLocaleString()})
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {payoneerStepData.bookingRef}</span>
+                          </div>
+                        </div>
+
+                        {payoneerStepData.payoneerPayDetails && !payoneerStepData.payoneerPayUrl && (
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap font-mono">
+                            {payoneerStepData.payoneerPayDetails}
+                          </div>
+                        )}
+
+                        {toSafeHttpUrl(payoneerStepData.payoneerPayUrl) && (
+                          <a
+                            href={toSafeHttpUrl(payoneerStepData.payoneerPayUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full py-2.5 px-4 bg-orange-600 hover:bg-orange-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Open Payoneer Payment Link (USD ${payoneerStepData.amountDueTodayUsd.toFixed(2)})</span>
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="font-heading font-extrabold text-xs text-slate-900">
+                          Step 2 · Enter Your Payoneer Transfer Reference
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Your Email Address *
+                            </label>
+                            <input
+                              type="email"
+                              value={payoneerPayerEmail}
+                              onChange={(e) => setPayoneerPayerEmail(e.target.value)}
+                              placeholder="you@example.com"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-orange-500 text-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Payoneer Transaction / Ref ID *
+                            </label>
+                            <input
+                              type="text"
+                              value={payoneerTransactionId}
+                              onChange={(e) => setPayoneerTransactionId(e.target.value.toUpperCase())}
+                              placeholder="e.g. PYN-8472910"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-orange-500 text-slate-900 font-mono uppercase"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Western Union, WorldRemit & Remitly Transfer Panel */}
+              {amountDueTodayFjd > 0 && paymentChannel === 'remittance' && (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <Globe className="w-4 h-4 text-amber-600" />
+                      <span>International Remittance to Fiji M-PAiSA</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Owner Verified</span>
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">Card Number</label>
-                    <input
-                      type="text"
-                      value={cardNumber}
-                      onChange={(e) => setCardNumber(e.target.value)}
-                      className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-teal-500"
-                    />
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1.5">
+                      Choose Your Transfer App / Service
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['Western Union', 'WorldRemit', 'Remitly'] as const).map((provider) => (
+                        <button
+                          key={provider}
+                          type="button"
+                          onClick={() => setRemittanceProvider(provider)}
+                          className={`py-2 px-2 rounded-xl border text-xs font-extrabold transition-all cursor-pointer ${
+                            remittanceProvider === provider
+                              ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                          }`}
+                        >
+                          {provider}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">Expiry Date</label>
-                      <input
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
-                        className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-teal-500"
-                      />
+                  {!remittanceStepData ? (
+                    <>
+                      <p className="text-xs text-slate-600 leading-relaxed">
+                        Send <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> (~<strong>USD ${amountDueTodayUsd.toFixed(2)}</strong>) from overseas using <strong>{remittanceProvider}</strong> directly to our Fiji <strong>Vodafone M-PAiSA</strong> mobile wallet. Click below to generate your booking reference and recipient details.
+                      </p>
+                      {gatewayConfig.loaded && !gatewayConfig.remittanceEnabled && (
+                        <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
+                          <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                          <span>
+                            <strong>Remittance Setup Pending:</strong> The site owner has not added their Fiji receiving number in the Owner Portal yet.
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="space-y-3">
+                      <div className="bg-white border border-amber-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                        <div className="font-heading font-extrabold text-slate-900">
+                          Step 1 · Send via {remittanceProvider} to Fiji Mobile Money (Vodafone M-PAiSA)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Recipient Name &amp; M-PAiSA Phone</span>
+                            <div className="font-bold text-slate-900 mt-0.5">{remittanceStepData.recipientName}</div>
+                            {remittanceStepData.recipientPhone && (
+                              <div className="flex items-center justify-between gap-1 mt-0.5">
+                                <span className="font-mono font-extrabold text-xs text-amber-700">
+                                  +679 {remittanceStepData.recipientPhone.replace(/^\+?679\s*/, '')}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    navigator.clipboard?.writeText(remittanceStepData.recipientPhone || '');
+                                    setCopiedRemitPhone(true);
+                                    setTimeout(() => setCopiedRemitPhone(false), 2500);
+                                  }}
+                                  className="text-[10px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-0.5 cursor-pointer shrink-0"
+                                >
+                                  {copiedRemitPhone ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                                  <span>{copiedRemitPhone ? 'Copied' : 'Copy'}</span>
+                                </button>
+                              </div>
+                            )}
+                            <span className="text-[10px] text-slate-500 block mt-0.5">Country: Fiji · Wallet: Vodafone M-PAiSA</span>
+                          </div>
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Payout &amp; Booking Ref</span>
+                            <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
+                              FJD ${remittanceStepData.amountDueTodayFjd.toLocaleString()}
+                              <span className="text-[11px] text-slate-500 font-normal ml-1">
+                                (~USD ${remittanceStepData.amountDueTodayUsd.toFixed(2)})
+                              </span>
+                            </span>
+                            <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {remittanceStepData.bookingRef}</span>
+                          </div>
+                        </div>
+
+                        {remittanceStepData.instructions && (
+                          <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-[11px] text-slate-700 whitespace-pre-wrap">
+                            {remittanceStepData.instructions}
+                          </div>
+                        )}
+
+                        <a
+                          href={
+                            remittanceProvider === 'WorldRemit'
+                              ? 'https://www.worldremit.com/'
+                              : remittanceProvider === 'Remitly'
+                                ? 'https://www.remitly.com/'
+                                : 'https://www.westernunion.com/'
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-colors shadow-sm"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Open {remittanceProvider} to Send FJD ${remittanceStepData.amountDueTodayFjd.toLocaleString()}</span>
+                        </a>
+                      </div>
+
+                      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+                        <div className="font-heading font-extrabold text-xs text-slate-900">
+                          Step 2 · Enter Your {remittanceProvider} Transfer Reference
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              Sender Full Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={remittanceSenderName}
+                              onChange={(e) => setRemittanceSenderName(e.target.value)}
+                              placeholder="Name on transfer receipt"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-amber-500 text-slate-900"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              MTCN / Reference Number *
+                            </label>
+                            <input
+                              type="text"
+                              value={remittanceReference}
+                              onChange={(e) => setRemittanceReference(e.target.value.toUpperCase())}
+                              placeholder="e.g. 123-456-7890"
+                              className="w-full bg-slate-50 text-xs px-3 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-amber-500 text-slate-900 font-mono uppercase"
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-slate-600 mb-1">CVC / CVV</label>
-                      <input
-                        type="password"
-                        value={cardCvc}
-                        onChange={(e) => setCardCvc(e.target.value)}
-                        className="w-full bg-white px-3 py-2 rounded-xl border border-slate-300 font-mono text-xs focus:outline-none focus:border-teal-500"
-                      />
+                  )}
+                </div>
+              )}
+
+              {/* Stripe Hosted Checkout Info Card */}
+              {amountDueTodayFjd > 0 && paymentChannel === 'stripe' && (
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2.5 animate-in fade-in">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-800">
+                      <CreditCard className="w-4 h-4 text-teal-600" />
+                      <span>Stripe Hosted Checkout (FJD)</span>
+                    </div>
+                    <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>PCI-DSS Encrypted</span>
                     </div>
                   </div>
+
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    You will be redirected to Stripe&apos;s secure checkout page to pay <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> by Visa, MasterCard, Amex, Apple Pay, or Google Pay. Your card details never touch FIJI HAPS servers.
+                  </p>
+
+                  {gatewayConfig.loaded && !gatewayConfig.stripeConfigured && (
+                    <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
+                      <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Card Checkout Not Active:</strong> Stripe is unavailable because Fiji direct bank payouts aren&apos;t supported. Please switch to <strong>Vodafone M-PAiSA</strong>, <strong>PayPal</strong>, or <strong>Payoneer</strong> to complete payment.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -863,7 +2109,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
                 <div className="flex justify-between">
                   <span>Option:</span>
-                  <span className="font-semibold text-slate-800">{selectedOption}</span>
+                  <span className="font-semibold text-slate-800">{pricing.optionSelected}</span>
                 </div>
                 <div className="flex justify-between">
                   <span>Dates:</span>
@@ -898,12 +2144,68 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 )}
               </div>
 
+              {paymentError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3.5 rounded-xl text-xs font-semibold flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
+                  <span>{paymentError}</span>
+                </div>
+              )}
+
+              {toSafeHttpUrl(checkoutRedirectUrl) && (
+                <div className="bg-teal-50 border border-teal-200 p-4 rounded-2xl text-center space-y-2.5">
+                  <p className="text-xs font-semibold text-teal-900">
+                    Your secure Stripe Checkout session is ready. Click below to complete payment:
+                  </p>
+                  <a
+                    href={toSafeHttpUrl(checkoutRedirectUrl)}
+                    target="_top"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Continue to Stripe Checkout (FJD ${amountDueTodayFjd.toLocaleString()})</span>
+                  </a>
+                </div>
+              )}
+
+              {toSafeHttpUrl(paypalApproveUrl) && (
+                <div className="bg-sky-50 border border-sky-200 p-4 rounded-2xl text-center space-y-2.5">
+                  <p className="text-xs font-semibold text-sky-900">
+                    Your PayPal Checkout order is ready. Click below to approve USD ${amountDueTodayUsd.toFixed(2)}:
+                  </p>
+                  <a
+                    href={toSafeHttpUrl(paypalApproveUrl)}
+                    target="_top"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-sky-600 hover:bg-sky-500 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition-colors"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Continue to PayPal Checkout (USD ${amountDueTodayUsd.toFixed(2)})</span>
+                  </a>
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div className="flex items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setStep(2)}
-                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  onClick={() => {
+                    setPaymentError(null);
+                    setCheckoutRedirectUrl(null);
+                    setPaypalApproveUrl(null);
+                    if (mpaisaStepData) {
+                      setMpaisaStepData(null);
+                    } else if (paypalStepData) {
+                      setPaypalStepData(null);
+                    } else if (payoneerStepData) {
+                      setPayoneerStepData(null);
+                    } else if (remittanceStepData) {
+                      setRemittanceStepData(null);
+                    } else {
+                      setStep(2);
+                    }
+                  }}
+                  className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-3.5 h-3.5" />
                   <span>Back</span>
@@ -911,16 +2213,84 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <button
                   type="button"
                   disabled={isSubmitting}
-                  onClick={handleConfirmBooking}
-                  className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-400 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-colors shadow-lg flex items-center justify-center gap-2"
+                  onClick={() => {
+                    if (amountDueTodayFjd === 0 || paymentChannel === 'stripe') {
+                      handleConfirmBooking();
+                    } else if (paymentChannel === 'mpaisa') {
+                      if (!mpaisaStepData) {
+                        handleInitiateMpaisa();
+                      } else {
+                        handleSubmitMpaisaReceipt();
+                      }
+                    } else if (paymentChannel === 'paypal') {
+                      if (!paypalStepData) {
+                        handleInitiatePaypal();
+                      } else {
+                        handleSubmitPaypalReceipt();
+                      }
+                    } else if (paymentChannel === 'payoneer') {
+                      if (!payoneerStepData) {
+                        handleInitiatePayoneer();
+                      } else {
+                        handleSubmitPayoneerReceipt();
+                      }
+                    } else if (paymentChannel === 'remittance') {
+                      if (!remittanceStepData) {
+                        handleInitiateRemittance();
+                      } else {
+                        handleSubmitRemittanceReceipt();
+                      }
+                    }
+                  }}
+                  className={`flex-1 py-3 disabled:bg-slate-400 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-colors shadow-lg flex items-center justify-center gap-2 cursor-pointer ${
+                    amountDueTodayFjd > 0 && paymentChannel === 'mpaisa'
+                      ? 'bg-rose-600 hover:bg-rose-500'
+                      : amountDueTodayFjd > 0 && paymentChannel === 'paypal'
+                        ? 'bg-sky-600 hover:bg-sky-500'
+                        : amountDueTodayFjd > 0 && paymentChannel === 'payoneer'
+                          ? 'bg-orange-600 hover:bg-orange-500'
+                          : amountDueTodayFjd > 0 && paymentChannel === 'remittance'
+                            ? 'bg-amber-600 hover:bg-amber-500'
+                            : 'bg-emerald-600 hover:bg-emerald-500'
+                  }`}
                 >
-                  <CheckCircle2 className="w-4 h-4" />
+                  {amountDueTodayFjd > 0 && paymentChannel === 'mpaisa' ? (
+                    <Smartphone className="w-4 h-4" />
+                  ) : (
+                    <Lock className="w-4 h-4" />
+                  )}
                   <span>
                     {isSubmitting
-                      ? 'Processing...'
-                      : paymentMethod === 'deposit_online_balance_arrival'
-                        ? `Confirm & Pay 30% Deposit (FJD $${amountDueTodayFjd.toLocaleString()})`
-                        : `Confirm & Pay Full (FJD $${amountDueTodayFjd.toLocaleString()})`}
+                      ? mpaisaStepData || paypalStepData || payoneerStepData || remittanceStepData
+                        ? 'Submitting Verification...'
+                        : 'Preparing Checkout...'
+                      : amountDueTodayFjd === 0
+                        ? 'Confirm Free Reservation'
+                        : paymentChannel === 'mpaisa'
+                          ? mpaisaStepData
+                            ? 'Submit M-PAiSA Receipt for Verification'
+                            : paymentMethod === 'deposit_online_balance_arrival'
+                              ? `Pay 30% Deposit via M-PAiSA (FJD $${amountDueTodayFjd.toLocaleString()})`
+                              : `Pay via M-PAiSA (FJD $${amountDueTodayFjd.toLocaleString()})`
+                          : paymentChannel === 'paypal'
+                            ? paypalStepData
+                              ? 'Submit PayPal Transaction ID for Verification'
+                              : paymentMethod === 'deposit_online_balance_arrival'
+                                ? `Pay 30% Deposit via PayPal (USD $${amountDueTodayUsd.toFixed(2)})`
+                                : `Pay via PayPal (USD $${amountDueTodayUsd.toFixed(2)})`
+                            : paymentChannel === 'payoneer'
+                              ? payoneerStepData
+                                ? 'Submit Payoneer Reference for Verification'
+                                : paymentMethod === 'deposit_online_balance_arrival'
+                                  ? `Pay 30% Deposit via Payoneer (USD $${amountDueTodayUsd.toFixed(2)})`
+                                  : `Pay via Payoneer (USD $${amountDueTodayUsd.toFixed(2)})`
+                              : paymentChannel === 'remittance'
+                                ? remittanceStepData
+                                  ? `Submit ${remittanceProvider} Reference for Verification`
+                                  : `Send via ${remittanceProvider} (FJD $${amountDueTodayFjd.toLocaleString()})`
+                                : paymentMethod === 'deposit_online_balance_arrival'
+                                  ? `Pay 30% Deposit via Stripe (FJD $${amountDueTodayFjd.toLocaleString()})`
+                                  : `Pay Full Amount via Stripe (FJD $${amountDueTodayFjd.toLocaleString()})`}
                   </span>
                 </button>
               </div>
@@ -928,29 +2298,73 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
           )}
 
-          {/* ================= STEP 4: CLEAN DIGITAL E-TICKET ================= */}
+          {/* ================= STEP 4: CLEAN DIGITAL E-TICKET / PENDING HOLD ================= */}
           {step === 4 && confirmedBooking && (
             <div className="space-y-5 text-center animate-in zoom-in-95 duration-300">
               
-              {/* Green Success Badge */}
-              <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
-                <CheckCircle2 className="w-10 h-10 stroke-[2.5]" />
-              </div>
+              {/* Status Badge */}
+              {confirmedBooking.status === 'pending' ? (
+                <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-inner">
+                  <Clock className="w-10 h-10 stroke-[2.3]" />
+                </div>
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+                  <CheckCircle2 className="w-10 h-10 stroke-[2.5]" />
+                </div>
+              )}
 
               <div>
-                <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-                  Booking Confirmed · Vinaka Vakalevu!
-                </span>
-                <h3 className="font-heading font-extrabold text-2xl text-slate-900 mt-2">
-                  Your Fiji Reservation is Guaranteed
-                </h3>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  A digital voucher and receipt have been dispatched to <strong>{confirmedBooking.guestInfo.email}</strong>.
-                </p>
-                <div className="mt-2.5 inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-xl text-xs text-emerald-800">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-                  <span>Confirmation emails dispatched to <strong>website backend</strong> & <strong>{confirmedBooking.listingName}</strong> provider!</span>
-                </div>
+                {confirmedBooking.status === 'pending' ? (
+                  <>
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
+                      {confirmedBooking.paymentChannel === 'paypal'
+                        ? 'Pending PayPal Verification'
+                        : confirmedBooking.paymentChannel === 'payoneer'
+                          ? 'Pending Payoneer Verification'
+                          : confirmedBooking.paymentChannel === 'remittance'
+                            ? `Pending ${confirmedBooking.remittanceProvider || 'Remittance'} Verification`
+                            : 'Pending M-PAiSA Verification'}
+                    </span>
+                    <h3 className="font-heading font-extrabold text-2xl text-slate-900 mt-2">
+                      Your Fiji Reservation is Held
+                    </h3>
+                    {confirmedBooking.paymentChannel === 'paypal' ? (
+                      <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                        We received PayPal transaction ID <strong className="font-mono">{confirmedBooking.paypalTransactionId}</strong>
+                        {confirmedBooking.paypalAmountUsd ? ` (USD $${confirmedBooking.paypalAmountUsd.toFixed(2)})` : ''}. Once the owner verifies the PayPal payment, your booking in <strong>My Trip</strong> flips to <strong>Confirmed</strong> and voucher emails dispatch to <strong>{confirmedBooking.guestInfo.email}</strong> and the resort.
+                      </p>
+                    ) : confirmedBooking.paymentChannel === 'payoneer' ? (
+                      <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                        We received Payoneer reference <strong className="font-mono">{confirmedBooking.payoneerTransactionId}</strong>
+                        {confirmedBooking.payoneerAmountUsd ? ` (USD $${confirmedBooking.payoneerAmountUsd.toFixed(2)})` : ''}. Once the owner verifies the Payoneer transfer, your booking in <strong>My Trip</strong> flips to <strong>Confirmed</strong> and voucher emails dispatch to <strong>{confirmedBooking.guestInfo.email}</strong> and the resort.
+                      </p>
+                    ) : confirmedBooking.paymentChannel === 'remittance' ? (
+                      <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                        We received {confirmedBooking.remittanceProvider || 'remittance'} reference <strong className="font-mono">{confirmedBooking.remittanceReference}</strong>. Once the owner confirms receipt in Fiji M-PAiSA, your booking in <strong>My Trip</strong> flips to <strong>Confirmed</strong> and voucher emails dispatch to <strong>{confirmedBooking.guestInfo.email}</strong> and the resort.
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                        We received M-PAiSA receipt <strong className="font-mono">{confirmedBooking.mpaisaReceiptId}</strong>{confirmedBooking.mpaisaPayToNumber ? ` (sent to ${confirmedBooking.mpaisaPayToNumber})` : ''}. Once the owner verifies the transfer, your booking status in <strong>My Trip</strong> flips to <strong>Confirmed</strong> and voucher emails dispatch to <strong>{confirmedBooking.guestInfo.email}</strong> and the resort.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
+                      Booking Confirmed · Vinaka Vakalevu!
+                    </span>
+                    <h3 className="font-heading font-extrabold text-2xl text-slate-900 mt-2">
+                      Your Fiji Reservation is Guaranteed
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                      A digital voucher and receipt have been dispatched to <strong>{confirmedBooking.guestInfo.email}</strong>.
+                    </p>
+                    <div className="mt-2.5 inline-flex items-center gap-2 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-xl text-xs text-emerald-800">
+                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                      <span>Confirmation emails dispatched to <strong>website backend</strong> & <strong>{confirmedBooking.listingName}</strong> provider!</span>
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Digital E-Ticket Boarding Card */}
@@ -962,7 +2376,17 @@ export const BookingModal: React.FC<BookingModalProps> = ({
 
                 <div className="flex items-center justify-between border-b border-slate-800 pb-3 mb-3">
                   <div>
-                    <span className="text-[10px] text-teal-400 font-extrabold uppercase tracking-widest">FIJI HAPS OFFICIAL E-TICKET</span>
+                    <span className={`text-[10px] font-extrabold uppercase tracking-widest ${confirmedBooking.status === 'pending' ? 'text-amber-400' : 'text-teal-400'}`}>
+                      {confirmedBooking.status === 'pending'
+                        ? confirmedBooking.paymentChannel === 'paypal'
+                          ? 'FIJI HAPS PAYPAL HOLD VOUCHER'
+                          : confirmedBooking.paymentChannel === 'payoneer'
+                            ? 'FIJI HAPS PAYONEER HOLD VOUCHER'
+                            : confirmedBooking.paymentChannel === 'remittance'
+                              ? `FIJI HAPS ${(confirmedBooking.remittanceProvider || 'REMITTANCE').toUpperCase()} HOLD VOUCHER`
+                              : 'FIJI HAPS M-PAiSA HOLD VOUCHER'
+                        : 'FIJI HAPS OFFICIAL E-TICKET'}
+                    </span>
                     <h4 className="font-heading font-extrabold text-lg text-white truncate">{confirmedBooking.listingName}</h4>
                   </div>
                   <div className="text-right">
@@ -994,7 +2418,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       FJD ${confirmedBooking.totalPriceFjd.toLocaleString()}
                       {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival' && (
                         <span className="text-xs text-amber-300 block">
-                          Paid: FJD ${confirmedBooking.depositAmountFjd.toLocaleString()} · Due: FJD ${confirmedBooking.balanceDueFjd.toLocaleString()}
+                          {confirmedBooking.status === 'pending' ? 'Submitted:' : 'Paid:'} FJD ${confirmedBooking.depositAmountFjd.toLocaleString()} · Due: FJD ${confirmedBooking.balanceDueFjd.toLocaleString()}
                         </span>
                       )}
                     </span>
@@ -1002,18 +2426,40 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 </div>
 
                 {/* QR Code Barcode Representation */}
-                <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <div className="w-10 h-10 bg-white p-1 rounded-lg flex items-center justify-center">
                       <QrCode className="w-8 h-8 text-slate-950" />
                     </div>
-                    <span className="text-[10px] text-slate-400">Scan at check-in: {confirmedBooking.voucherCode}</span>
+                    <span className="text-[10px] text-slate-400">
+                      {confirmedBooking.mpaisaReceiptId
+                        ? `M-PAiSA Receipt: ${confirmedBooking.mpaisaReceiptId}`
+                        : confirmedBooking.paypalTransactionId
+                          ? `PayPal Txn: ${confirmedBooking.paypalTransactionId}`
+                          : confirmedBooking.payoneerTransactionId
+                            ? `Payoneer Ref: ${confirmedBooking.payoneerTransactionId}`
+                            : confirmedBooking.remittanceReference
+                              ? `${confirmedBooking.remittanceProvider || 'Remit'} Ref: ${confirmedBooking.remittanceReference}`
+                              : `Scan at check-in: ${confirmedBooking.voucherCode}`}
+                    </span>
                   </div>
-                  <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2 py-1 rounded-md">
-                    {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival'
-                      ? `30% Deposit Paid · Bal FJD $${confirmedBooking.balanceDueFjd.toLocaleString()}`
-                      : 'Paid in Full'}
-                  </span>
+                  {confirmedBooking.status === 'pending' ? (
+                    <span className="text-[11px] font-bold text-amber-300 bg-amber-950/70 border border-amber-800 px-2 py-1 rounded-md">
+                      {confirmedBooking.paymentChannel === 'paypal'
+                        ? 'Awaiting PayPal Approval'
+                        : confirmedBooking.paymentChannel === 'payoneer'
+                          ? 'Awaiting Payoneer Approval'
+                          : confirmedBooking.paymentChannel === 'remittance'
+                            ? 'Awaiting Transfer Approval'
+                            : 'Awaiting M-PAiSA Approval'}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2 py-1 rounded-md">
+                      {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival'
+                        ? `30% Deposit Paid · Bal FJD $${confirmedBooking.balanceDueFjd.toLocaleString()}`
+                        : 'Paid in Full'}
+                    </span>
+                  )}
                 </div>
 
               </div>
@@ -1021,16 +2467,20 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                 <button
+                  type="button"
                   onClick={() => {
                     if (navigator.clipboard) {
-                      navigator.clipboard.writeText(`Fiji Haps Booking: ${confirmedBooking.voucherCode} at ${confirmedBooking.listingName} on ${confirmedBooking.startDate}. Total: FJD $${confirmedBooking.totalPriceFjd}`);
-                      alert(`Voucher details copied! Voucher Code: ${confirmedBooking.voucherCode}`);
+                      navigator.clipboard.writeText(
+                        `Fiji Haps Booking: ${confirmedBooking.voucherCode} at ${confirmedBooking.listingName} on ${confirmedBooking.startDate}. Total: FJD $${confirmedBooking.totalPriceFjd}`
+                      );
+                      setCopiedVoucher(true);
+                      setTimeout(() => setCopiedVoucher(false), 3000);
                     }
                   }}
-                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Save / Copy Voucher</span>
+                  {copiedVoucher ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Download className="w-3.5 h-3.5" />}
+                  <span>{copiedVoucher ? `Copied ${confirmedBooking.voucherCode}` : 'Save / Copy Voucher'}</span>
                 </button>
                 <button
                   onClick={handleClose}

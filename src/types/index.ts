@@ -166,6 +166,24 @@ export interface BookingRecord {
   balanceDueFjd: number; // Remaining balance due to operator on arrival (0 or 70%)
   commissionRate: number; // 0.10 (10% backend platform commission on total cost)
   paymentMethod: 'credit_card' | 'pay_on_arrival' | 'deposit_online_balance_arrival';
+  paymentChannel?: 'stripe' | 'paypal' | 'payoneer' | 'mpaisa' | 'remittance' | 'free';
+  mpaisaReceiptId?: string;
+  mpaisaSenderPhone?: string;
+  mpaisaPayToNumber?: string;
+  paypalTransactionId?: string;
+  paypalPayerEmail?: string;
+  paypalPayTo?: string;
+  paypalAmountUsd?: number;
+  payoneerTransactionId?: string;
+  payoneerPayerEmail?: string;
+  payoneerPayTo?: string;
+  payoneerAmountUsd?: number;
+  remittanceProvider?: 'Western Union' | 'WorldRemit' | 'Remitly';
+  remittanceReference?: string;
+  remittanceSenderName?: string;
+  remittanceRecipientName?: string;
+  remittancePayToPhone?: string;
+  remittanceAmountUsd?: number;
   providerEmail?: string;
   providerPhone?: string;
   guestInfo: {

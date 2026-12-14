@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { desc, eq, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne, sql } from 'drizzle-orm';
 import { db } from './index.ts';
 import {
   bookings,
@@ -7,18 +7,21 @@ import {
   ownerBankAccounts,
   ownerSessions,
   ownerSettings,
+  paymentCheckouts,
 } from './schema.ts';
 
 const VAULT_PREFIX = 'enc:v1:';
 const PASSCODE_PREFIX = 'scrypt:v1:';
 const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
+const EPHEMERAL_VAULT_FALLBACK = crypto.randomBytes(32).toString('hex');
+
 function getVaultKey(): Buffer {
   const secret =
     process.env.OWNER_VAULT_SECRET ||
     process.env.SQL_PASSWORD ||
     process.env.SQL_DB_NAME ||
-    'fiji-haps-owner-vault-v1';
+    EPHEMERAL_VAULT_FALLBACK;
   return crypto.createHash('sha256').update(secret).digest();
 }
 
@@ -84,12 +87,13 @@ let seedPromise: Promise<void> | null = null;
 async function ensureSeededInternal() {
   const existingSettings = await db.select().from(ownerSettings).limit(1);
   if (existingSettings.length === 0) {
+    const envPasscode = (process.env.OWNER_PASSCODE || '').trim();
     await db.insert(ownerSettings).values({
       backendEmail: 'sraiqavi@gmail.com',
       senderEmail: 'notifications@fijihaps.com',
       adminNotificationEnabled: true,
       providerNotificationEnabled: true,
-      masterPasscode: process.env.OWNER_PASSCODE || 'fiji2026',
+      masterPasscode: envPasscode ? hashPasscode(envPasscode) : '',
       authorizedEmails: JSON.stringify(['sraiqavi@gmail.com']),
     });
   }
@@ -248,10 +252,145 @@ export async function getOwnerSettingsRecord() {
       providerNotificationEnabled: row.providerNotificationEnabled,
       masterPasscode: row.masterPasscode,
       authorizedEmails,
+      mpaisaNumber: row.mpaisaNumber || '',
+      mpaisaBusinessName: row.mpaisaBusinessName || 'FIJI HAPS',
+      paypalAccount: row.paypalAccount || '',
+      paypalMeHandle: row.paypalMeHandle || '',
+      payoneerEmail: row.payoneerEmail || '',
+      payoneerPayDetails: row.payoneerPayDetails || '',
+      remittanceRecipientName: row.remittanceRecipientName || '',
+      remittancePhone: row.remittancePhone || '',
+      remittanceInstructions: row.remittanceInstructions || '',
     };
   } catch (error) {
     console.error('Database query failed (getOwnerSettingsRecord):', error);
     throw new Error('Failed to load owner configuration.', { cause: error });
+  }
+}
+
+export async function updateOwnerMpaisaSettingsRecord(input: {
+  mpaisaNumber: string;
+  mpaisaBusinessName?: string;
+}) {
+  try {
+    const current = await getOwnerSettingsRecord();
+    const cleanNum = input.mpaisaNumber.trim();
+    const cleanName = (input.mpaisaBusinessName || current.mpaisaBusinessName || 'FIJI HAPS').trim();
+
+    const updated = await db
+      .update(ownerSettings)
+      .set({
+        mpaisaNumber: cleanNum,
+        mpaisaBusinessName: cleanName,
+        updatedAt: new Date(),
+      })
+      .where(eq(ownerSettings.id, current.id))
+      .returning();
+
+    return {
+      mpaisaNumber: updated[0].mpaisaNumber,
+      mpaisaBusinessName: updated[0].mpaisaBusinessName,
+    };
+  } catch (error) {
+    console.error('Database update failed (updateOwnerMpaisaSettingsRecord):', error);
+    throw new Error('Failed to update M-PAiSA settings.', { cause: error });
+  }
+}
+
+export async function updateOwnerPaypalSettingsRecord(input: {
+  paypalAccount: string;
+  paypalMeHandle?: string;
+}) {
+  try {
+    const current = await getOwnerSettingsRecord();
+    const cleanAccount = input.paypalAccount.trim();
+    const rawHandle = (input.paypalMeHandle || '').trim();
+    // Normalize PayPal.Me handle from either full URL or username
+    const cleanHandle = rawHandle
+      .replace(/^https?:\/\/(www\.)?paypal\.me\//i, '')
+      .replace(/^@+/, '')
+      .replace(/\/.*$/, '')
+      .trim();
+
+    const updated = await db
+      .update(ownerSettings)
+      .set({
+        paypalAccount: cleanAccount,
+        paypalMeHandle: cleanHandle,
+        updatedAt: new Date(),
+      })
+      .where(eq(ownerSettings.id, current.id))
+      .returning();
+
+    return {
+      paypalAccount: updated[0].paypalAccount,
+      paypalMeHandle: updated[0].paypalMeHandle,
+    };
+  } catch (error) {
+    console.error('Database update failed (updateOwnerPaypalSettingsRecord):', error);
+    throw new Error('Failed to update PayPal settings.', { cause: error });
+  }
+}
+
+export async function updateOwnerPayoneerSettingsRecord(input: {
+  payoneerEmail: string;
+  payoneerPayDetails?: string;
+}) {
+  try {
+    const current = await getOwnerSettingsRecord();
+    const cleanEmail = input.payoneerEmail.trim();
+    const cleanDetails = (input.payoneerPayDetails || '').trim();
+
+    const updated = await db
+      .update(ownerSettings)
+      .set({
+        payoneerEmail: cleanEmail,
+        payoneerPayDetails: cleanDetails,
+        updatedAt: new Date(),
+      })
+      .where(eq(ownerSettings.id, current.id))
+      .returning();
+
+    return {
+      payoneerEmail: updated[0].payoneerEmail,
+      payoneerPayDetails: updated[0].payoneerPayDetails,
+    };
+  } catch (error) {
+    console.error('Database update failed (updateOwnerPayoneerSettingsRecord):', error);
+    throw new Error('Failed to update Payoneer settings.', { cause: error });
+  }
+}
+
+export async function updateOwnerRemittanceSettingsRecord(input: {
+  remittanceRecipientName: string;
+  remittancePhone: string;
+  remittanceInstructions?: string;
+}) {
+  try {
+    const current = await getOwnerSettingsRecord();
+    const cleanName = input.remittanceRecipientName.trim();
+    const cleanPhone = input.remittancePhone.trim();
+    const cleanInstructions = (input.remittanceInstructions || '').trim();
+
+    const updated = await db
+      .update(ownerSettings)
+      .set({
+        remittanceRecipientName: cleanName,
+        remittancePhone: cleanPhone,
+        remittanceInstructions: cleanInstructions,
+        updatedAt: new Date(),
+      })
+      .where(eq(ownerSettings.id, current.id))
+      .returning();
+
+    return {
+      remittanceRecipientName: updated[0].remittanceRecipientName,
+      remittancePhone: updated[0].remittancePhone,
+      remittanceInstructions: updated[0].remittanceInstructions,
+    };
+  } catch (error) {
+    console.error('Database update failed (updateOwnerRemittanceSettingsRecord):', error);
+    throw new Error('Failed to update remittance settings.', { cause: error });
   }
 }
 
@@ -292,6 +431,48 @@ export async function updateOwnerPasscodeRecord(newPasscode: string) {
   } catch (error) {
     console.error('Database update failed (updateOwnerPasscodeRecord):', error);
     throw new Error('Failed to update owner passcode.', { cause: error });
+  }
+}
+
+export async function upgradeOwnerPasscodeHashIfLegacy(
+  settingsId: number,
+  currentStored: string,
+  plainPasscode: string
+) {
+  if (!currentStored || currentStored.startsWith(PASSCODE_PREFIX)) return;
+  try {
+    await db
+      .update(ownerSettings)
+      .set({
+        masterPasscode: hashPasscode(plainPasscode),
+        updatedAt: new Date(),
+      })
+      .where(eq(ownerSettings.id, settingsId));
+  } catch (error) {
+    console.warn('Could not upgrade legacy owner passcode hash:', error);
+  }
+}
+
+export async function setupInitialOwnerPasscodeRecord(
+  newPasscode: string
+): Promise<boolean> {
+  try {
+    const current = await getOwnerSettingsRecord();
+    if (current.masterPasscode.trim() || (process.env.OWNER_PASSCODE || '').trim()) {
+      return false;
+    }
+    const updated = await db
+      .update(ownerSettings)
+      .set({
+        masterPasscode: hashPasscode(newPasscode),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(ownerSettings.id, current.id), eq(ownerSettings.masterPasscode, '')))
+      .returning({ id: ownerSettings.id });
+    return updated.length > 0;
+  } catch (error) {
+    console.error('Database update failed (setupInitialOwnerPasscodeRecord):', error);
+    throw new Error('Failed to initialize owner passcode.', { cause: error });
   }
 }
 
@@ -573,5 +754,475 @@ export async function insertDispatchedEmailRecord(input: {
   } catch (error) {
     console.error('Database insert failed (insertDispatchedEmailRecord):', error);
     throw new Error('Failed to archive dispatched email.', { cause: error });
+  }
+}
+
+export interface CheckoutGuestInfo {
+  fullName: string;
+  email: string;
+  phone: string;
+  country: string;
+  flightNumber?: string;
+  specialRequests?: string;
+}
+
+export async function createPendingCheckoutRecord(input: {
+  sessionId: string;
+  bookingExternalId: string;
+  bookingRef: string;
+  userId?: number | null;
+  listingId: string;
+  listingName: string;
+  category: string;
+  subType: string;
+  locationName: string;
+  optionSelected: string;
+  startDate: string;
+  endDate?: string;
+  timeSlot?: string;
+  adults: number;
+  children: number;
+  paymentMethod: 'credit_card' | 'deposit_online_balance_arrival';
+  totalPriceFjd: number;
+  amountDueTodayFjd: number;
+  balanceDueFjd: number;
+  providerEmail: string;
+  providerPhone: string;
+  guestInfo: CheckoutGuestInfo;
+  paymentChannel?: 'stripe' | 'mpaisa' | 'paypal' | 'payoneer' | 'remittance' | 'free';
+  remittanceProvider?: string;
+  status?: string;
+}) {
+  try {
+    const inserted = await db
+      .insert(paymentCheckouts)
+      .values({
+        sessionId: input.sessionId,
+        bookingExternalId: input.bookingExternalId,
+        bookingRef: input.bookingRef,
+        userId: input.userId ?? null,
+        listingId: input.listingId,
+        listingName: input.listingName,
+        category: input.category,
+        subType: input.subType,
+        locationName: input.locationName,
+        optionSelected: input.optionSelected,
+        startDate: input.startDate,
+        endDate: input.endDate ?? null,
+        timeSlot: input.timeSlot ?? null,
+        adults: input.adults,
+        children: input.children,
+        paymentMethod: input.paymentMethod,
+        totalPriceFjd: input.totalPriceFjd,
+        amountDueTodayFjd: input.amountDueTodayFjd,
+        balanceDueFjd: input.balanceDueFjd,
+        providerEmail: input.providerEmail,
+        providerPhone: input.providerPhone,
+        guestInfoJson: JSON.stringify(input.guestInfo),
+        paymentChannel: input.paymentChannel || 'stripe',
+        remittanceProvider: input.remittanceProvider ?? null,
+        status: input.status || 'pending',
+      })
+      .returning();
+
+    return inserted[0];
+  } catch (error) {
+    console.error('Database insert failed (createPendingCheckoutRecord):', error);
+    throw new Error('Failed to save pending checkout session.', { cause: error });
+  }
+}
+
+export async function getCheckoutBySessionId(sessionId: string) {
+  try {
+    const rows = await db
+      .select()
+      .from(paymentCheckouts)
+      .where(eq(paymentCheckouts.sessionId, sessionId))
+      .limit(1);
+    return rows[0] || null;
+  } catch (error) {
+    console.error('Database query failed (getCheckoutBySessionId):', error);
+    throw new Error('Failed to load checkout session.', { cause: error });
+  }
+}
+
+export async function getCheckoutByBookingRef(bookingRef: string) {
+  try {
+    const rows = await db
+      .select()
+      .from(paymentCheckouts)
+      .where(eq(paymentCheckouts.bookingRef, bookingRef))
+      .limit(1);
+    return rows[0] || null;
+  } catch (error) {
+    console.error('Database query failed (getCheckoutByBookingRef):', error);
+    throw new Error('Failed to load booking checkout status.', { cause: error });
+  }
+}
+
+export async function submitMpaisaReceiptRecord(input: {
+  bookingRef: string;
+  mpaisaSenderPhone: string;
+  mpaisaReceiptId: string;
+}) {
+  try {
+    const updated = await db
+      .update(paymentCheckouts)
+      .set({
+        mpaisaSenderPhone: input.mpaisaSenderPhone.trim(),
+        mpaisaReceiptId: input.mpaisaReceiptId.trim().toUpperCase(),
+        status: 'mpaisa_submitted',
+      })
+      .where(
+        and(
+          eq(paymentCheckouts.bookingRef, input.bookingRef),
+          eq(paymentCheckouts.paymentChannel, 'mpaisa'),
+          ne(paymentCheckouts.status, 'paid')
+        )
+      )
+      .returning();
+
+    return updated[0] || null;
+  } catch (error) {
+    console.error('Database update failed (submitMpaisaReceiptRecord):', error);
+    throw new Error('Failed to submit M-PAiSA transaction reference.', { cause: error });
+  }
+}
+
+export async function getMpaisaPendingQueueRecords() {
+  try {
+    const rows = await db
+      .select()
+      .from(paymentCheckouts)
+      .where(eq(paymentCheckouts.paymentChannel, 'mpaisa'))
+      .orderBy(desc(paymentCheckouts.createdAt), desc(paymentCheckouts.id));
+
+    return rows.map((row) => {
+      let guestInfo: CheckoutGuestInfo = {
+        fullName: 'Tourist Guest',
+        email: '',
+        phone: '',
+        country: 'Fiji',
+      };
+      try {
+        guestInfo = JSON.parse(row.guestInfoJson);
+      } catch {
+        // fallback
+      }
+      return {
+        sessionId: row.sessionId,
+        bookingExternalId: row.bookingExternalId,
+        bookingRef: row.bookingRef,
+        listingId: row.listingId,
+        listingName: row.listingName,
+        locationName: row.locationName,
+        optionSelected: row.optionSelected,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        timeSlot: row.timeSlot,
+        adults: row.adults,
+        children: row.children,
+        paymentMethod: row.paymentMethod,
+        totalPriceFjd: row.totalPriceFjd,
+        amountDueTodayFjd: row.amountDueTodayFjd,
+        balanceDueFjd: row.balanceDueFjd,
+        paymentChannel: row.paymentChannel,
+        mpaisaSenderPhone: row.mpaisaSenderPhone || '',
+        mpaisaReceiptId: row.mpaisaReceiptId || '',
+        paypalPayerEmail: row.paypalPayerEmail || '',
+        paypalTransactionId: row.paypalTransactionId || '',
+        status: row.status,
+        guestName: guestInfo.fullName,
+        guestEmail: guestInfo.email,
+        guestPhone: guestInfo.phone,
+        createdAt: row.createdAt.toISOString(),
+        paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+      };
+    });
+  } catch (error) {
+    console.error('Database query failed (getMpaisaPendingQueueRecords):', error);
+    throw new Error('Failed to load M-PAiSA verification queue.', { cause: error });
+  }
+}
+
+export async function submitPaypalReceiptRecord(input: {
+  bookingRef: string;
+  paypalPayerEmail: string;
+  paypalTransactionId: string;
+}) {
+  try {
+    const updated = await db
+      .update(paymentCheckouts)
+      .set({
+        paypalPayerEmail: input.paypalPayerEmail.trim(),
+        paypalTransactionId: input.paypalTransactionId.trim().toUpperCase(),
+        status: 'paypal_submitted',
+      })
+      .where(
+        and(
+          eq(paymentCheckouts.bookingRef, input.bookingRef),
+          eq(paymentCheckouts.paymentChannel, 'paypal'),
+          ne(paymentCheckouts.status, 'paid')
+        )
+      )
+      .returning();
+
+    return updated[0] || null;
+  } catch (error) {
+    console.error('Database update failed (submitPaypalReceiptRecord):', error);
+    throw new Error('Failed to submit PayPal transaction reference.', { cause: error });
+  }
+}
+
+export async function submitPayoneerReceiptRecord(input: {
+  bookingRef: string;
+  payoneerPayerEmail: string;
+  payoneerTransactionId: string;
+}) {
+  try {
+    const updated = await db
+      .update(paymentCheckouts)
+      .set({
+        payoneerPayerEmail: input.payoneerPayerEmail.trim(),
+        payoneerTransactionId: input.payoneerTransactionId.trim().toUpperCase(),
+        status: 'payoneer_submitted',
+      })
+      .where(
+        and(
+          eq(paymentCheckouts.bookingRef, input.bookingRef),
+          eq(paymentCheckouts.paymentChannel, 'payoneer'),
+          ne(paymentCheckouts.status, 'paid')
+        )
+      )
+      .returning();
+
+    return updated[0] || null;
+  } catch (error) {
+    console.error('Database update failed (submitPayoneerReceiptRecord):', error);
+    throw new Error('Failed to submit Payoneer transaction reference.', { cause: error });
+  }
+}
+
+export async function submitRemittanceReceiptRecord(input: {
+  bookingRef: string;
+  remittanceProvider: string;
+  remittanceSenderName: string;
+  remittanceReference: string;
+}) {
+  try {
+    const updated = await db
+      .update(paymentCheckouts)
+      .set({
+        remittanceProvider: input.remittanceProvider.trim(),
+        remittanceSenderName: input.remittanceSenderName.trim(),
+        remittanceReference: input.remittanceReference.trim().toUpperCase(),
+        status: 'remittance_submitted',
+      })
+      .where(
+        and(
+          eq(paymentCheckouts.bookingRef, input.bookingRef),
+          eq(paymentCheckouts.paymentChannel, 'remittance'),
+          ne(paymentCheckouts.status, 'paid')
+        )
+      )
+      .returning();
+
+    return updated[0] || null;
+  } catch (error) {
+    console.error('Database update failed (submitRemittanceReceiptRecord):', error);
+    throw new Error('Failed to submit remittance transfer reference.', { cause: error });
+  }
+}
+
+export async function getManualApprovalQueueRecords() {
+  try {
+    const rows = await db
+      .select()
+      .from(paymentCheckouts)
+      .where(
+        inArray(paymentCheckouts.paymentChannel, ['mpaisa', 'paypal', 'payoneer', 'remittance'])
+      )
+      .orderBy(desc(paymentCheckouts.createdAt), desc(paymentCheckouts.id));
+
+    return rows.map((row) => {
+      let guestInfo: CheckoutGuestInfo = {
+        fullName: 'Tourist Guest',
+        email: '',
+        phone: '',
+        country: 'Fiji',
+      };
+      try {
+        guestInfo = JSON.parse(row.guestInfoJson);
+      } catch {
+        // fallback
+      }
+      return {
+        sessionId: row.sessionId,
+        bookingExternalId: row.bookingExternalId,
+        bookingRef: row.bookingRef,
+        listingId: row.listingId,
+        listingName: row.listingName,
+        locationName: row.locationName,
+        optionSelected: row.optionSelected,
+        startDate: row.startDate,
+        endDate: row.endDate,
+        timeSlot: row.timeSlot,
+        adults: row.adults,
+        children: row.children,
+        paymentMethod: row.paymentMethod,
+        paymentChannel: row.paymentChannel,
+        totalPriceFjd: row.totalPriceFjd,
+        amountDueTodayFjd: row.amountDueTodayFjd,
+        balanceDueFjd: row.balanceDueFjd,
+        mpaisaSenderPhone: row.mpaisaSenderPhone || '',
+        mpaisaReceiptId: row.mpaisaReceiptId || '',
+        paypalPayerEmail: row.paypalPayerEmail || '',
+        paypalTransactionId: row.paypalTransactionId || '',
+        payoneerPayerEmail: row.payoneerPayerEmail || '',
+        payoneerTransactionId: row.payoneerTransactionId || '',
+        remittanceProvider: row.remittanceProvider || '',
+        remittanceSenderName: row.remittanceSenderName || '',
+        remittanceReference: row.remittanceReference || '',
+        status: row.status,
+        guestName: guestInfo.fullName,
+        guestEmail: guestInfo.email,
+        guestPhone: guestInfo.phone,
+        createdAt: row.createdAt.toISOString(),
+        paidAt: row.paidAt ? row.paidAt.toISOString() : null,
+      };
+    });
+  } catch (error) {
+    console.error('Database query failed (getManualApprovalQueueRecords):', error);
+    throw new Error('Failed to load payment verification queue.', { cause: error });
+  }
+}
+
+export async function rejectMpaisaCheckoutRecord(bookingRef: string) {
+  try {
+    const updated = await db
+      .update(paymentCheckouts)
+      .set({ status: 'rejected' })
+      .where(
+        and(
+          eq(paymentCheckouts.bookingRef, bookingRef),
+          inArray(paymentCheckouts.paymentChannel, ['mpaisa', 'paypal', 'payoneer', 'remittance']),
+          ne(paymentCheckouts.status, 'paid')
+        )
+      )
+      .returning();
+    return updated[0] || null;
+  } catch (error) {
+    console.error('Database update failed (rejectMpaisaCheckoutRecord):', error);
+    throw new Error('Failed to reject payment.', { cause: error });
+  }
+}
+
+export async function completePaidCheckoutAtomic(params: {
+  sessionId: string;
+  stripePaymentIntentId?: string | null;
+}) {
+  try {
+    await ensureSeeded();
+    const bankAccount = await getOwnerBankAccountRecord();
+    const now = new Date();
+
+    return await db.transaction(async (tx) => {
+      // Atomic claim: transition pending -> paid so concurrent webhook & return verification never double-credit
+      const claimed = await tx
+        .update(paymentCheckouts)
+        .set({
+          status: 'paid',
+          stripePaymentIntentId: params.stripePaymentIntentId ?? null,
+          paidAt: now,
+        })
+        .where(
+          and(
+            eq(paymentCheckouts.sessionId, params.sessionId),
+            ne(paymentCheckouts.status, 'paid'),
+            ne(paymentCheckouts.status, 'rejected')
+          )
+        )
+        .returning();
+
+      let checkout = claimed[0];
+      let newlyFulfilled = false;
+
+      if (checkout) {
+        newlyFulfilled = true;
+      } else {
+        const existingRows = await tx
+          .select()
+          .from(paymentCheckouts)
+          .where(eq(paymentCheckouts.sessionId, params.sessionId))
+          .limit(1);
+        checkout = existingRows[0];
+      }
+
+      if (!checkout) {
+        return null;
+      }
+
+      let guestInfo: CheckoutGuestInfo = {
+        fullName: 'Tourist Guest',
+        email: 'guest@fijihaps.com',
+        phone: '+679 000 0000',
+        country: 'International',
+      };
+      try {
+        guestInfo = JSON.parse(checkout.guestInfoJson);
+      } catch {
+        // Fallback to defaults
+      }
+
+      const gross = checkout.totalPriceFjd;
+      const owner10Percent = Math.round(gross * 0.10);
+      const operatorShare = gross - owner10Percent;
+
+      if (newlyFulfilled) {
+        const insertedBooking = await tx
+          .insert(bookings)
+          .values({
+            externalId: checkout.bookingExternalId,
+            bookingRef: checkout.bookingRef,
+            userId: checkout.userId ?? null,
+            customerName: guestInfo.fullName || 'Tourist Guest',
+            customerEmail: guestInfo.email || 'guest@fijihaps.com',
+            listingName: checkout.listingName,
+            locationName: checkout.locationName,
+            optionSelected: checkout.optionSelected,
+            startDate: checkout.startDate,
+            endDate: checkout.endDate || checkout.timeSlot || 'Day',
+            grossBookingFjd: gross,
+            owner15PercentCutFjd: owner10Percent,
+            operatorShareFjd: operatorShare,
+            status: 'deposited_to_owner_bank',
+            bankAccountTarget: `${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)})`,
+            transferDate: now,
+          })
+          .onConflictDoNothing()
+          .returning();
+
+        if (insertedBooking.length > 0) {
+          await tx
+            .update(ownerBankAccounts)
+            .set({
+              totalPayoutsReceivedFjd: sql`${ownerBankAccounts.totalPayoutsReceivedFjd} + ${owner10Percent}`,
+              lastTransferDate: now,
+            })
+            .where(eq(ownerBankAccounts.id, bankAccount.id));
+        }
+      }
+
+      return {
+        checkout,
+        guestInfo,
+        newlyFulfilled,
+        owner10Percent,
+        operatorShare,
+      };
+    });
+  } catch (error) {
+    console.error('Database transaction failed (completePaidCheckoutAtomic):', error);
+    throw new Error('Failed to finalize paid booking.', { cause: error });
   }
 }

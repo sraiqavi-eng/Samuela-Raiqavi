@@ -42,6 +42,7 @@ import {
   syncFijiEmergencyContacts 
 } from '../services/googleWorkspace';
 import { User } from 'firebase/auth';
+import { toSafeHttpUrl } from '../utils/safeUrl';
 
 interface GoogleWorkspaceModalProps {
   isOpen: boolean;
@@ -506,7 +507,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   <a
                     href="https://calendar.google.com"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1"
                   >
                     <span>Open Google Calendar</span>
@@ -548,11 +549,11 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {evt.htmlLink && (
+                          {toSafeHttpUrl(evt.htmlLink) && (
                             <a
-                              href={evt.htmlLink}
+                              href={toSafeHttpUrl(evt.htmlLink)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="p-1.5 text-slate-400 hover:text-blue-600 rounded-lg hover:bg-slate-100 transition-colors"
                               title="Open event in Google Calendar"
                             >
@@ -592,11 +593,11 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {spreadsheetInfo && (
+                  {spreadsheetInfo && toSafeHttpUrl(spreadsheetInfo.url) && (
                     <a
-                      href={spreadsheetInfo.url}
+                      href={toSafeHttpUrl(spreadsheetInfo.url)}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       className="px-3.5 py-2.5 bg-white text-emerald-800 border border-emerald-300 font-bold text-xs rounded-xl shadow-sm hover:bg-emerald-50 transition-colors flex items-center gap-1.5"
                     >
                       <span>Open in Google Sheets</span>
@@ -694,7 +695,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   <a
                     href="https://drive.google.com"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-xs font-semibold text-amber-700 hover:text-amber-900 flex items-center gap-1"
                   >
                     <span>Open Google Drive</span>
@@ -726,11 +727,11 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2 shrink-0">
-                          {file.webViewLink && (
+                          {toSafeHttpUrl(file.webViewLink) && (
                             <a
-                              href={file.webViewLink}
+                              href={toSafeHttpUrl(file.webViewLink)}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noopener noreferrer"
                               className="p-1.5 text-slate-400 hover:text-amber-700 rounded-lg hover:bg-slate-100 transition-colors"
                               title="Open file in Google Drive"
                             >
@@ -788,7 +789,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                   <a
                     href="https://contacts.google.com"
                     target="_blank"
-                    rel="noreferrer"
+                    rel="noopener noreferrer"
                     className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
                   >
                     <span>Open Google Contacts</span>

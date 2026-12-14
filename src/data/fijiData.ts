@@ -240,7 +240,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     contact: {
       phone: '+679 672 6578',
       email: 'reservations@smugglersbeachfiji.com',
-      website: 'smugglerscovレスort.com',
+      website: 'smugglerscovefiji.com',
       address: 'Wasawasa Road, Wailoaloa Beach, Nadi'
     },
     amenities: ['Ghost Ship Bar & Grill', 'Beachfront Pool', 'Travel Desk', 'PADI Dive Shop', 'Airport Transfers'],

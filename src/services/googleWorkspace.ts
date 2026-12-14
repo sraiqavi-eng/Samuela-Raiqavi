@@ -458,3 +458,76 @@ export async function syncFijiEmergencyContacts(
 
   return { addedCount: addedNames.length, contactNames: addedNames };
 }
+
+// ================= 5. GMAIL OUTREACH (SEND EMAIL) =================
+
+function encodeUtf8Base64Url(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+
+function encodeRfc2047Subject(subject: string): string {
+  const bytes = new TextEncoder().encode(subject);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return `=?UTF-8?B?${btoa(binary)}?=`;
+}
+
+/**
+ * Send an email via Gmail API using the authenticated owner's Google OAuth access token.
+ * Caller must obtain explicit user confirmation before invoking this function.
+ */
+export async function sendGmailEmail(
+  accessToken: string,
+  params: {
+    to: string;
+    subject: string;
+    bodyText: string;
+    replyTo?: string;
+  }
+): Promise<{ id: string; threadId?: string }> {
+  const cleanTo = params.to.replace(/[\r\n]+/g, '').trim();
+  const cleanSubject = params.subject.replace(/[\r\n]+/g, ' ').trim();
+  if (!cleanTo || !cleanTo.includes('@')) {
+    throw new Error(`Invalid recipient email address: "${params.to}"`);
+  }
+
+  const headers = [
+    `To: ${cleanTo}`,
+    ...(params.replyTo && params.replyTo.includes('@')
+      ? [`Reply-To: ${params.replyTo.replace(/[\r\n]+/g, '').trim()}`]
+      : []),
+    `Subject: ${encodeRfc2047Subject(cleanSubject)}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"',
+    'Content-Transfer-Encoding: 8bit',
+  ];
+
+  const rawMessage = `${headers.join('\r\n')}\r\n\r\n${params.bodyText}`;
+  const encoded = encodeUtf8Base64Url(rawMessage);
+
+  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ raw: encoded }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Gmail API error (${res.status}): ${errText}`);
+  }
+
+  return await res.json();
+}

@@ -17,7 +17,9 @@ import {
   CheckCircle2,
   QrCode,
   Download,
-  X
+  X,
+  Clock,
+  XCircle,
 } from 'lucide-react';
 
 interface ItineraryViewProps {
@@ -222,10 +224,30 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                       <div>
                         {/* Top Status & Voucher Code */}
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
-                          <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-extrabold bg-emerald-50 px-2.5 py-1 rounded-lg">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Confirmed</span>
-                          </div>
+                          {booking.status === 'pending' ? (
+                            <div className="flex items-center gap-1.5 text-xs text-amber-800 font-extrabold bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+                              <Clock className="w-3.5 h-3.5" />
+                              <span>
+                                {booking.paymentChannel === 'paypal'
+                                  ? 'Pending PayPal Verification'
+                                  : booking.paymentChannel === 'payoneer'
+                                    ? 'Pending Payoneer Verification'
+                                    : booking.paymentChannel === 'remittance'
+                                      ? `Pending ${booking.remittanceProvider || 'Remittance'} Verification`
+                                      : 'Pending M-PAiSA Verification'}
+                              </span>
+                            </div>
+                          ) : booking.status === 'cancelled' ? (
+                            <div className="flex items-center gap-1.5 text-xs text-rose-700 font-extrabold bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">
+                              <XCircle className="w-3.5 h-3.5" />
+                              <span>Payment Declined</span>
+                            </div>
+                          ) : (
+                            <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-extrabold bg-emerald-50 px-2.5 py-1 rounded-lg">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>Confirmed</span>
+                            </div>
+                          )}
                           <div className="text-right">
                             <span className="text-[10px] text-slate-400 block font-medium">Voucher Ref</span>
                             <span className="font-mono font-bold text-xs text-slate-900">{booking.voucherCode}</span>
@@ -258,6 +280,30 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             <span className="text-slate-500">Guests:</span>
                             <span className="font-semibold text-slate-800">{booking.guests.adults} Adults, {booking.guests.children} Children</span>
                           </div>
+                          {booking.mpaisaReceiptId && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">M-PAiSA Receipt ID:</span>
+                              <span className="font-mono font-bold text-slate-900">{booking.mpaisaReceiptId}</span>
+                            </div>
+                          )}
+                          {booking.paypalTransactionId && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">PayPal Transaction ID:</span>
+                              <span className="font-mono font-bold text-slate-900">{booking.paypalTransactionId}</span>
+                            </div>
+                          )}
+                          {booking.payoneerTransactionId && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Payoneer Ref ID:</span>
+                              <span className="font-mono font-bold text-slate-900">{booking.payoneerTransactionId}</span>
+                            </div>
+                          )}
+                          {booking.remittanceReference && (
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">{booking.remittanceProvider || 'Transfer'} Ref:</span>
+                              <span className="font-mono font-bold text-slate-900">{booking.remittanceReference}</span>
+                            </div>
+                          )}
                           
                           {/* Clean Total & Payment Status for Customer */}
                           <div className="pt-2 border-t border-slate-200 space-y-1">
@@ -269,12 +315,38 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             </div>
                             {booking.paymentMethod === 'deposit_online_balance_arrival' ? (
                               <div className="flex justify-between items-center text-[11px] text-amber-800 font-semibold">
-                                <span>30% Deposit Paid: FJD ${booking.depositAmountFjd.toLocaleString()}</span>
+                                <span>
+                                  {booking.status === 'pending' ? '30% Deposit Submitted:' : '30% Deposit Paid:'} FJD ${booking.depositAmountFjd.toLocaleString()}
+                                </span>
                                 <span>Due on arrival: FJD ${booking.balanceDueFjd.toLocaleString()}</span>
                               </div>
                             ) : (
-                              <div className="text-right text-[11px] font-semibold text-emerald-700">
-                                {booking.paymentMethod === 'pay_on_arrival' ? 'Pay on Arrival in Fiji' : 'Paid in Full (100%)'}
+                              <div className={`text-right text-[11px] font-semibold ${
+                                booking.status === 'pending'
+                                  ? 'text-amber-700'
+                                  : booking.status === 'cancelled'
+                                    ? 'text-rose-700'
+                                    : 'text-emerald-700'
+                              }`}>
+                                {booking.status === 'pending'
+                                  ? booking.paymentChannel === 'paypal'
+                                    ? 'Awaiting Owner PayPal Verification'
+                                    : booking.paymentChannel === 'payoneer'
+                                      ? 'Awaiting Owner Payoneer Verification'
+                                      : booking.paymentChannel === 'remittance'
+                                        ? `Awaiting Owner ${booking.remittanceProvider || 'Remittance'} Verification`
+                                        : 'Awaiting Owner M-PAiSA Verification'
+                                  : booking.status === 'cancelled'
+                                    ? booking.paymentChannel === 'paypal'
+                                      ? 'PayPal Transaction Rejected'
+                                      : booking.paymentChannel === 'payoneer'
+                                        ? 'Payoneer Transfer Rejected'
+                                        : booking.paymentChannel === 'remittance'
+                                          ? `${booking.remittanceProvider || 'Remittance'} Transfer Rejected`
+                                          : 'M-PAiSA Receipt Rejected'
+                                    : booking.paymentMethod === 'pay_on_arrival'
+                                      ? 'Pay on Arrival in Fiji'
+                                      : 'Paid in Full (100%)'}
                               </div>
                             )}
                           </div>
@@ -568,14 +640,54 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     {selectedTicketBooking.totalPriceFjd === 0 ? 'Free Reservation' : `FJD $${selectedTicketBooking.totalPriceFjd.toLocaleString()}`}
                   </span>
                 </div>
-                <div className="flex justify-between text-emerald-400 pt-0.5 text-xs font-semibold">
+                {selectedTicketBooking.mpaisaReceiptId && (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">M-PAiSA Receipt ID:</span>
+                    <span className="font-mono font-bold text-amber-300">{selectedTicketBooking.mpaisaReceiptId}</span>
+                  </div>
+                )}
+                {selectedTicketBooking.paypalTransactionId && (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">PayPal Transaction ID:</span>
+                    <span className="font-mono font-bold text-sky-300">{selectedTicketBooking.paypalTransactionId}</span>
+                  </div>
+                )}
+                {selectedTicketBooking.payoneerTransactionId && (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">Payoneer Ref ID:</span>
+                    <span className="font-mono font-bold text-orange-300">{selectedTicketBooking.payoneerTransactionId}</span>
+                  </div>
+                )}
+                {selectedTicketBooking.remittanceReference && (
+                  <div className="flex justify-between text-xs">
+                    <span className="text-slate-400">{selectedTicketBooking.remittanceProvider || 'Transfer'} Ref:</span>
+                    <span className="font-mono font-bold text-amber-300">{selectedTicketBooking.remittanceReference}</span>
+                  </div>
+                )}
+                <div className={`flex justify-between pt-0.5 text-xs font-semibold ${
+                  selectedTicketBooking.status === 'pending'
+                    ? 'text-amber-300'
+                    : selectedTicketBooking.status === 'cancelled'
+                      ? 'text-rose-400'
+                      : 'text-emerald-400'
+                }`}>
                   <span>Payment Status:</span>
                   <span>
-                    {selectedTicketBooking.paymentMethod === 'pay_on_arrival'
-                      ? 'Pay upon Check-in in Fiji'
-                      : selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival'
-                        ? `30% Deposit Paid (FJD $${selectedTicketBooking.depositAmountFjd.toLocaleString()})`
-                        : 'Paid & Guaranteed in Full'}
+                    {selectedTicketBooking.status === 'pending'
+                      ? selectedTicketBooking.paymentChannel === 'paypal'
+                        ? 'PayPal Payment Pending Approval'
+                        : selectedTicketBooking.paymentChannel === 'payoneer'
+                          ? 'Payoneer Payment Pending Approval'
+                          : selectedTicketBooking.paymentChannel === 'remittance'
+                            ? `${selectedTicketBooking.remittanceProvider || 'Remittance'} Pending Approval`
+                            : 'M-PAiSA Receipt Pending Approval'
+                      : selectedTicketBooking.status === 'cancelled'
+                        ? 'Payment Declined'
+                        : selectedTicketBooking.paymentMethod === 'pay_on_arrival'
+                          ? 'Pay upon Check-in in Fiji'
+                          : selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival'
+                            ? `30% Deposit Paid (FJD $${selectedTicketBooking.depositAmountFjd.toLocaleString()})`
+                            : 'Paid & Guaranteed in Full'}
                   </span>
                 </div>
                 {selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival' && selectedTicketBooking.balanceDueFjd > 0 && (
@@ -586,7 +698,25 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 )}
                 <div className="flex justify-between text-slate-400 text-[11px] pt-0.5">
                   <span>Reservation Status:</span>
-                  <span className="text-teal-300 font-medium">Instant Confirmed & Guaranteed</span>
+                  <span className={
+                    selectedTicketBooking.status === 'pending'
+                      ? 'text-amber-300 font-medium'
+                      : selectedTicketBooking.status === 'cancelled'
+                        ? 'text-rose-400 font-medium'
+                        : 'text-teal-300 font-medium'
+                  }>
+                    {selectedTicketBooking.status === 'pending'
+                      ? selectedTicketBooking.paymentChannel === 'paypal'
+                        ? 'Pending PayPal Verification'
+                        : selectedTicketBooking.paymentChannel === 'payoneer'
+                          ? 'Pending Payoneer Verification'
+                          : selectedTicketBooking.paymentChannel === 'remittance'
+                            ? `Pending ${selectedTicketBooking.remittanceProvider || 'Remittance'} Verification`
+                            : 'Pending M-PAiSA Verification'
+                      : selectedTicketBooking.status === 'cancelled'
+                        ? 'Cancelled / Declined'
+                        : 'Confirmed & Guaranteed'}
+                  </span>
                 </div>
               </div>
 
