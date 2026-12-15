@@ -156,10 +156,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   simulateLocation('Nadi International Airport', 33, 51);
                 }
               }}
-              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all ${
+              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
                 simulatedUserLocation 
-                  ? 'bg-teal-500 text-white border-teal-400 shadow-md' 
-                  : 'bg-slate-800/90 text-teal-300 border-teal-500/40 hover:bg-slate-800'
+                  ? 'bg-[#05758C] text-white border-[#1DE4C4] shadow-md' 
+                  : 'bg-[#051E26]/90 text-[#5EEAD4] border-[#05758C]/45 hover:bg-[#0A5D6F]/80'
               }`}
             >
               <Navigation className={`w-3.5 h-3.5 ${simulatedUserLocation ? 'animate-spin' : ''}`} />
@@ -179,11 +179,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             return (
               <button
                 key={filter.id}
+                type="button"
                 onClick={() => setActiveCategory(filter.id)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap transition-all ${
+                className={`flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg whitespace-nowrap transition-all cursor-pointer ${
                   isSelected 
-                    ? 'bg-teal-500 text-white shadow-sm font-semibold' 
-                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/60'
+                    ? 'bg-fiji-gradient text-white shadow-sm font-semibold' 
+                    : 'bg-[#051E26]/85 text-slate-200 hover:bg-[#0A5D6F]/70 border border-[#0A5D6F]/50'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -521,10 +522,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
       {/* Selected Location Details Bottom Drawer / Sheet */}
       {selectedItem && (
-        <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-700/80 p-3 sm:p-4 text-white shadow-2xl">
+        <div className="absolute bottom-2 left-2 right-2 sm:bottom-4 sm:left-4 sm:right-auto sm:w-96 z-30 bg-[#051E26]/95 backdrop-blur-md rounded-2xl border border-[#0A5D6F]/70 p-3 sm:p-4 text-white shadow-2xl">
           <div className="flex items-start justify-between gap-2">
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1.5 text-xs text-teal-400 font-medium mb-1">
+              <div className="flex items-center gap-1.5 text-xs text-[#5EEAD4] font-medium mb-1">
                 <span>{selectedItem.subType}</span>
                 <span aria-hidden="true">·</span>
                 <span className="truncate">{selectedItem.locationName}</span>
@@ -536,6 +537,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
             {/* Save / Bookmark Button */}
             <button
+              type="button"
               onClick={() => onToggleSave(selectedItem.id)}
               className={`p-2 rounded-xl border transition-colors ${
                 savedIds.includes(selectedItem.id)
@@ -556,10 +558,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             {selectedItem.description}
           </p>
 
-          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-800 text-xs">
-            <div className="text-slate-400 truncate">
+          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[#0A5D6F]/50 text-xs">
+            <div className="text-slate-300 truncate">
               {selectedItem.priceEstimate ? (
-                <span className="text-emerald-400 font-semibold">{selectedItem.priceEstimate.split(' ')[0]} {selectedItem.priceEstimate.split(' ')[1]}</span>
+                <span className="text-[#1DE4C4] font-semibold">{selectedItem.priceEstimate.split(' ')[0]} {selectedItem.priceEstimate.split(' ')[1]}</span>
               ) : selectedItem.contact?.phone ? (
                 <span className="flex items-center gap-1">
                   <Phone className="w-3 h-3 text-slate-400" />
@@ -572,14 +574,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
             <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={() => onBookItem(selectedItem)}
-                className="px-2.5 py-1.5 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs transition-colors shadow-sm"
+                className="px-2.5 py-1.5 rounded-lg bg-fiji-gradient bg-fiji-gradient-hover text-white font-extrabold text-xs transition-all shadow-sm cursor-pointer"
               >
                 Book Direct
               </button>
               <button
+                type="button"
                 onClick={() => onSelectItem(selectedItem)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-semibold text-xs transition-colors cursor-pointer"
               >
                 <span>Details</span>
                 <ExternalLink className="w-3 h-3" />

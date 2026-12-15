@@ -28,6 +28,7 @@ import { CurrencyModal } from './components/CurrencyModal';
 import { OwnerBackendModal } from './components/OwnerBackendModal';
 import { GoogleWorkspaceModal } from './components/GoogleWorkspaceModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
+import { BrandLogo } from './components/BrandLogo';
 import { Landmark, AlertCircle, X } from 'lucide-react';
 
 const SAVED_STORAGE_KEY = 'fiji_haps_saved_items_v3';
@@ -312,7 +313,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans selection:bg-teal-500 selection:text-white">
+    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans selection:bg-[#05758C] selection:text-white">
       
       {/* Top Application Bar */}
       <TopNav
@@ -476,39 +477,40 @@ export default function App() {
         onClose={() => setLegalModalTab(null)}
       />
 
-      {/* Discrete Footer with Operator & Bank Settlement Portal Access */}
-      <footer className="mt-auto pt-4 pb-20 px-4 bg-slate-900 text-slate-400 text-xs border-t border-slate-800 text-center">
+      {/* Discrete Footer with Brand Logo & Operator Portal Access */}
+      <footer className="mt-auto pt-5 pb-20 px-4 bg-gradient-to-r from-[#051E26] via-[#072B36] to-[#051E26] text-slate-300 text-xs border-t border-[#0A5D6F]/40 text-center">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="font-heading font-extrabold text-white text-sm">FIJI HAPS</span>
-            <span>· Everything Fiji. All in One Place.</span>
+          <div className="flex flex-wrap items-center justify-center gap-2.5">
+            <BrandLogo variant="footer" />
+            <span className="text-slate-300/90">Putting Fiji&apos;s tourism SMEs on the world stage.</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px]">
             <button
               type="button"
               onClick={() => setLegalModalTab('terms')}
-              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+              className="text-slate-300 hover:text-[#1DE4C4] transition-colors font-semibold cursor-pointer"
             >
               Terms
             </button>
             <button
               type="button"
               onClick={() => setLegalModalTab('privacy')}
-              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+              className="text-slate-300 hover:text-[#1DE4C4] transition-colors font-semibold cursor-pointer"
             >
               Privacy
             </button>
             <button
               type="button"
               onClick={() => setLegalModalTab('refund')}
-              className="text-slate-400 hover:text-teal-400 transition-colors font-semibold cursor-pointer"
+              className="text-slate-300 hover:text-[#1DE4C4] transition-colors font-semibold cursor-pointer"
             >
               30% Deposit &amp; Refunds
             </button>
-            <span className="text-slate-600">|</span>
+            <span className="text-[#0A5D6F]">|</span>
             <button
+              type="button"
               onClick={() => setIsWorkspaceModalOpen(true)}
-              className="text-slate-400 hover:text-blue-400 flex items-center gap-1.5 transition-colors font-semibold cursor-pointer"
+              className="text-slate-300 hover:text-[#38D4E8] flex items-center gap-1.5 transition-colors font-semibold cursor-pointer"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
                 <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -518,16 +520,17 @@ export default function App() {
               </svg>
               <span>Google Workspace Hub</span>
             </button>
-            <span className="text-slate-600">|</span>
+            <span className="text-[#0A5D6F]">|</span>
             <button
+              type="button"
               onClick={() => setIsOwnerPortalOpen(true)}
               aria-label="Owner Portal"
-              className="text-slate-400 hover:text-emerald-400 flex items-center justify-center p-1 transition-colors cursor-pointer"
+              className="text-slate-300 hover:text-[#1DE4C4] flex items-center justify-center p-1 transition-colors cursor-pointer"
             >
               <Landmark className="w-3.5 h-3.5" />
             </button>
-            <span className="text-slate-600">|</span>
-            <span className="text-slate-500">© 2026 Fiji Tourism Platform</span>
+            <span className="text-[#0A5D6F]">|</span>
+            <span className="text-slate-400">© 2026 fijihaps.com</span>
           </div>
         </div>
       </footer>

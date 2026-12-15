@@ -121,7 +121,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     <div className="bg-slate-50 pb-6 sm:pb-8">
       
       {/* Hero Banner Section */}
-      <section className="relative overflow-hidden bg-slate-900 text-white">
+      <section className="relative overflow-hidden bg-[#051E26] text-white">
         <div className="absolute inset-0 z-0">
           <img
             src={HERO_IMAGE}
@@ -129,26 +129,26 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-45 scale-105 transition-transform duration-700 hover:scale-100"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#051E26] via-[#051E26]/65 to-[#0A5D6F]/25" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold mb-4 border border-teal-500/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Official Visitor Companion</span>
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#05AFCC]/15 text-[#67E8F9] text-xs font-semibold mb-4 border border-[#05AFCC]/35">
+              <Sparkles className="w-3.5 h-3.5 text-[#1DE4C4]" />
+              <span>Fiji SMEs on the World Stage</span>
             </div>
             <h1 className="font-heading font-extrabold text-3xl sm:text-5xl text-white tracking-tight leading-tight">
-              Everything Fiji. <br className="hidden sm:inline" />
-              <span className="text-teal-400">All in One Place.</span>
+              Discover the real <br className="hidden sm:inline" />
+              <span className="text-fiji-gradient-light">Fijian experience</span>
             </h1>
             <p className="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
-              From luxury overwater bures and authentic mountain village homestays to sacred kava rituals, world-class reef diving, and island transport.
+              From boutique island bures and authentic mountain village homestays to sacred kava rituals, reef diving, and local transport — connecting Fijian operators directly with travellers worldwide.
             </p>
 
             {/* Quick Hero Search Input */}
-            <div className="mt-6 flex items-center bg-white/95 rounded-2xl p-1.5 shadow-xl text-slate-900 max-w-lg">
-              <Search className="w-5 h-5 text-slate-400 ml-3 shrink-0" />
+            <div className="mt-6 flex items-center bg-white/95 rounded-2xl p-1.5 shadow-xl shadow-[#051E26]/30 text-slate-900 max-w-lg border border-white/40">
+              <Search className="w-5 h-5 text-[#0A5D6F] ml-3 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
@@ -158,8 +158,9 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
-                  className="px-2 text-xs text-slate-400 hover:text-slate-600 font-medium"
+                  className="px-2 text-xs text-slate-500 hover:text-[#0A5D6F] font-medium"
                 >
                   Clear
                 </button>
@@ -167,15 +168,15 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             </div>
 
             {/* Quick Links & Live Info */}
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-300">
-              <span className="text-teal-300 font-semibold">Popular:</span>
-              <button onClick={() => { setActiveCategory('accommodation'); setActiveSubFilter('Resorts'); }} className="hover:text-white underline decoration-slate-500">Luxury Resorts</button>
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-200">
+              <span className="text-[#5EEAD4] font-semibold">Popular:</span>
+              <button type="button" onClick={() => { setActiveCategory('accommodation'); setActiveSubFilter('Resorts'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Luxury Resorts</button>
               <span>·</span>
-              <button onClick={() => { setActiveCategory('food'); setActiveSubFilter('Local Food'); }} className="hover:text-white underline decoration-slate-500">Kokoda & Lovo</button>
+              <button type="button" onClick={() => { setActiveCategory('food'); setActiveSubFilter('Local Food'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Kokoda &amp; Lovo</button>
               <span>·</span>
-              <button onClick={() => { setActiveCategory('activities'); setActiveSubFilter('Diving'); }} className="hover:text-white underline decoration-slate-500">Shark Diving</button>
+              <button type="button" onClick={() => { setActiveCategory('activities'); setActiveSubFilter('Diving'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Shark Diving</button>
               <span>·</span>
-              <button onClick={onNavigateToMap} className="text-teal-400 font-bold hover:underline flex items-center gap-1">
+              <button type="button" onClick={onNavigateToMap} className="text-[#38D4E8] hover:text-[#67E8F9] font-bold hover:underline flex items-center gap-1 cursor-pointer">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Interactive Map</span>
               </button>
@@ -201,10 +202,10 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     setActiveCategory(cat.id);
                     setActiveSubFilter('all');
                   }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap min-h-[40px] ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap min-h-[40px] cursor-pointer ${
                     isSelected
-                      ? 'bg-teal-600 text-white shadow-sm'
-                      : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/60'
+                      ? 'bg-fiji-gradient text-white shadow-sm shadow-[#0A5D6F]/20'
+                      : 'bg-slate-50 text-slate-600 hover:bg-[#E6FAF8]/70 hover:text-[#0A5D6F] border border-slate-200/60'
                   }`}
                 >
                   <Icon className="w-4 h-4" />
@@ -221,10 +222,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               {subFilterOptions.length > 1 && subFilterOptions.map((sub) => (
                 <button
                   key={sub}
+                  type="button"
                   onClick={() => setActiveSubFilter(sub)}
-                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={`px-3 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                     activeSubFilter === sub
-                      ? 'bg-slate-900 text-white font-semibold'
+                      ? 'bg-[#0A5D6F] text-white font-semibold'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -240,7 +242,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 value={selectedRegion}
                 onChange={(e) => setSelectedRegion(e.target.value as IslandRegion)}
                 aria-label="Filter by Region"
-                className="bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-teal-500"
+                className="bg-slate-100 text-slate-800 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 focus:outline-none focus:border-[#05758C]"
               >
                 {ISLAND_REGIONS.map(reg => (
                   <option key={reg.id} value={reg.id}>{reg.label}</option>
@@ -256,10 +258,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             Showing <span className="font-bold text-slate-900 tabular-nums">{filteredListings.length}</span> places & experiences
           </div>
           <button
+            type="button"
             onClick={onNavigateToMap}
-            className="flex items-center gap-1.5 text-xs font-bold text-teal-700 hover:text-teal-800 bg-teal-50 hover:bg-teal-100 px-3 py-1.5 rounded-lg transition-colors border border-teal-200/60"
+            className="flex items-center gap-1.5 text-xs font-bold text-[#0A5D6F] hover:text-[#05758C] bg-[#E6FAF8] hover:bg-[#CCF4EF] px-3 py-1.5 rounded-lg transition-colors border border-[#02B9A7]/30 cursor-pointer"
           >
-            <MapPin className="w-3.5 h-3.5" />
+            <MapPin className="w-3.5 h-3.5 text-[#05758C]" />
             <span>Show on Fiji Map</span>
           </button>
         </div>
@@ -267,7 +270,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         {/* Cards Grid */}
         {filteredListings.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 max-w-lg mx-auto my-12">
-            <div className="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto mb-3">
+            <div className="w-12 h-12 rounded-2xl bg-[#E6FAF8] text-[#0A5D6F] flex items-center justify-center mx-auto mb-3">
               <Search className="w-6 h-6" />
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900 mb-1">No matches found</h3>
@@ -275,13 +278,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               Try adjusting your search query, sub-filter, or island region to see more of Fiji.
             </p>
             <button
+              type="button"
               onClick={() => {
                 setActiveCategory('all');
                 setActiveSubFilter('all');
                 setSelectedRegion('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 text-xs font-bold text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-xl transition-colors"
+              className="px-4 py-2 text-xs font-bold text-white bg-fiji-gradient hover:opacity-95 rounded-xl transition-all cursor-pointer"
             >
               Reset All Filters
             </button>
@@ -342,7 +346,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     {/* Bottom overlay text */}
                     <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between text-white text-xs">
                       <div className="flex items-center gap-1 font-medium truncate drop-shadow">
-                        <MapPin className="w-3.5 h-3.5 text-teal-300 shrink-0" />
+                        <MapPin className="w-3.5 h-3.5 text-[#5EEAD4] shrink-0" />
                         <span className="truncate">{item.locationName}</span>
                       </div>
                       {item.rating && (
@@ -364,7 +368,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                         <span className="truncate">{item.islandRegion.replace(/-/g, ' ')}</span>
                       </div>
 
-                      <h3 className="font-heading font-bold text-base text-slate-900 group-hover:text-teal-700 transition-colors line-clamp-1">
+                      <h3 className="font-heading font-bold text-base text-slate-900 group-hover:text-[#0A5D6F] transition-colors line-clamp-1">
                         {item.name}
                       </h3>
 
@@ -377,7 +381,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                       <div className="text-slate-700 font-semibold truncate pr-2">
                         {item.priceEstimate || ('fareEstimate' in item && item.fareEstimate) ? (
-                          <span className="text-emerald-700">{item.priceEstimate || ('fareEstimate' in item ? item.fareEstimate : '')}</span>
+                          <span className="text-[#0A5D6F] font-bold">{item.priceEstimate || ('fareEstimate' in item ? item.fareEstimate : '')}</span>
                         ) : item.contact?.phone ? (
                           <span className="text-slate-500 flex items-center gap-1">
                             <Phone className="w-3 h-3" />
@@ -395,11 +399,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                             e.stopPropagation();
                             onBookItem(item);
                           }}
-                          className="px-2.5 py-1 text-xs font-bold text-white bg-teal-600 hover:bg-teal-500 rounded-lg shadow-sm transition-transform active:scale-95"
+                          className="px-3 py-1.5 text-xs font-bold text-white bg-fiji-gradient bg-fiji-gradient-hover rounded-lg shadow-sm shadow-[#0A5D6F]/15 transition-transform active:scale-95 cursor-pointer"
                         >
                           Book Direct
                         </button>
-                        <div className="flex items-center gap-0.5 text-slate-500 font-semibold group-hover:text-teal-700 transition-colors">
+                        <div className="flex items-center gap-0.5 text-slate-500 font-semibold group-hover:text-[#0A5D6F] transition-colors">
                           <span className="hidden sm:inline">Info</span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </div>

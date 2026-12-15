@@ -133,11 +133,12 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   onClose();
                   onBookItem(item);
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white shadow-md hover:shadow-lg transition-all"
+                className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold bg-fiji-gradient bg-fiji-gradient-hover text-white shadow-md hover:shadow-lg transition-all cursor-pointer"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 <span>Book Direct Here</span>
@@ -273,24 +274,25 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
           )}
 
           {/* Direct Booking CTA Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-r from-teal-900 to-slate-900 text-white flex items-center justify-between gap-3 shadow-md">
+          <div className="p-4 rounded-2xl bg-gradient-to-r from-[#0A5D6F] via-[#074351] to-[#051E26] text-white flex items-center justify-between gap-3 shadow-md">
             <div>
-              <span className="text-[10px] font-extrabold uppercase tracking-widest text-teal-300 block">
+              <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#5EEAD4] block">
                 Instant Confirmation
               </span>
               <h5 className="font-heading font-bold text-sm text-white">
                 Book This {item.category === 'accommodation' ? 'Stay' : item.category === 'food' ? 'Table' : 'Experience'} Directly
               </h5>
-              <p className="text-[11px] text-teal-100/80">
+              <p className="text-[11px] text-cyan-100/85">
                 Official e-Ticket issued instantly · Pay in full or 30% deposit online.
               </p>
             </div>
             <button
+              type="button"
               onClick={() => {
                 onClose();
                 onBookItem(item);
               }}
-              className="px-4 py-2.5 bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg transition-transform active:scale-95 shrink-0"
+              className="px-4 py-2.5 bg-[#1DE4C4] hover:bg-[#5EEAD4] text-[#051E26] font-extrabold text-xs rounded-xl shadow-lg transition-transform active:scale-95 shrink-0 cursor-pointer"
             >
               Book Now
             </button>
@@ -346,7 +348,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                     />
                     <button
                       type="submit"
-                      className="w-full py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-colors"
+                      className="w-full py-2 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs font-bold transition-all cursor-pointer"
                     >
                       Dispatch Inquiry (Bula!)
                     </button>

@@ -71,61 +71,64 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     <div className="min-h-screen bg-slate-50 pb-28">
       
       {/* Header */}
-      <section className="bg-slate-900 text-white py-10 px-4 sm:px-6">
+      <section className="bg-gradient-to-r from-[#051E26] via-[#072B36] to-[#0A5D6F] text-white py-10 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider mb-2">
-            <Bookmark className="w-4 h-4 fill-amber-400" />
-            <span>My Fiji Trip & Bookings</span>
+          <div className="flex items-center gap-2 text-[#5EEAD4] font-bold text-xs uppercase tracking-wider mb-2">
+            <Bookmark className="w-4 h-4 fill-[#1DE4C4] text-[#1DE4C4]" />
+            <span>My Fiji Trip &amp; Bookings</span>
           </div>
           <h1 className="font-heading font-extrabold text-2xl sm:text-4xl text-white tracking-tight">
             Your Personal Fiji Itinerary
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed">
             Manage your confirmed reservations, e-tickets, saved places, day-by-day scheduler, and packing checklist.
           </p>
 
           {/* Tab switcher */}
           <div className="mt-6 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
             <button
+              type="button"
               onClick={() => setActiveTab('bookings')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap cursor-pointer ${
                 activeTab === 'bookings'
-                  ? 'bg-teal-500 text-slate-950 font-extrabold shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-[#1DE4C4] text-[#051E26] font-extrabold shadow-sm'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
               }`}
             >
               <Ticket className="w-4 h-4" />
               <span>My Bookings</span>
               {bookings.length > 0 && (
-                <span className="ml-1 bg-teal-900 text-teal-200 px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-bold">
+                <span className="ml-1 bg-[#051E26] text-[#5EEAD4] px-1.5 py-0.5 rounded-full text-[10px] tabular-nums font-bold">
                   {bookings.length}
                 </span>
               )}
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('saved')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap cursor-pointer ${
                 activeTab === 'saved'
-                  ? 'bg-amber-500 text-slate-950 font-extrabold shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-[#1DE4C4] text-[#051E26] font-extrabold shadow-sm'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
               }`}
             >
               <Bookmark className="w-4 h-4" />
               <span>Saved Places</span>
               {savedListings.length > 0 && (
-                <span className="ml-1 bg-black/20 px-1.5 py-0.5 rounded-full text-[10px] tabular-nums">
+                <span className="ml-1 bg-[#051E26] text-[#5EEAD4] px-1.5 py-0.5 rounded-full text-[10px] tabular-nums">
                   {savedListings.length}
                 </span>
               )}
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('planner')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap cursor-pointer ${
                 activeTab === 'planner'
-                  ? 'bg-amber-500 text-slate-950 font-extrabold shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-[#1DE4C4] text-[#051E26] font-extrabold shadow-sm'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
               }`}
             >
               <Calendar className="w-4 h-4" />
@@ -133,11 +136,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('packing')}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all min-h-[40px] whitespace-nowrap cursor-pointer ${
                 activeTab === 'packing'
-                  ? 'bg-amber-500 text-slate-950 font-extrabold shadow-sm'
-                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  ? 'bg-[#1DE4C4] text-[#051E26] font-extrabold shadow-sm'
+                  : 'bg-white/10 text-slate-200 hover:bg-white/20'
               }`}
             >
               <Luggage className="w-4 h-4" />
@@ -163,10 +167,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   You can book resorts, diving tours, airport transfers, restaurant tables, and cultural village homestays directly through FIJI HAPS with instant digital e-tickets!
                 </p>
                 <button
+                  type="button"
                   onClick={onExplore}
-                  className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+                  className="px-5 py-2.5 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
-                  Browse & Book Now
+                  Browse &amp; Book Now
                 </button>
               </div>
             ) : (
@@ -356,8 +361,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                       {/* Card Action Buttons */}
                       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                         <button
+                          type="button"
                           onClick={() => setSelectedTicketBooking(booking)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                         >
                           <QrCode className="w-3.5 h-3.5" />
                           <span>View E-Ticket</span>
@@ -396,8 +402,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   Explore Fiji\'s resorts, Kokoda dining, cultural villages, and reef adventures, then tap the plus button to save them here.
                 </p>
                 <button
+                  type="button"
                   onClick={onExplore}
-                  className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+                  className="px-5 py-2.5 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
                   Explore Fiji Now
                 </button>
@@ -484,8 +491,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                   Browse Fiji resorts, dining, tours, and villages to save places or make a booking, and your personal trip timeline will build automatically here.
                 </p>
                 <button
+                  type="button"
                   onClick={onExplore}
-                  className="px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold transition-colors shadow-sm"
+                  className="px-5 py-2.5 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
                 >
                   Explore Fiji Now
                 </button>
@@ -597,9 +605,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       {selectedTicketBooking && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in">
           <div className="absolute inset-0" onClick={() => setSelectedTicketBooking(null)} />
-          <div className="relative z-10 w-full max-w-md bg-gradient-to-br from-slate-900 to-slate-950 text-white rounded-3xl p-6 shadow-2xl border border-slate-800">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-teal-400">
+          <div className="relative z-10 w-full max-w-md bg-gradient-to-br from-[#051E26] to-[#04151B] text-white rounded-3xl p-6 shadow-2xl border border-[#0A5D6F]/50">
+            <div className="flex items-center justify-between pb-3 border-b border-[#0A5D6F]/40">
+              <span className="text-[11px] font-extrabold uppercase tracking-widest text-[#5EEAD4]">
                 OFFICIAL DIGITAL E-TICKET
               </span>
               <button
@@ -728,8 +736,9 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             </div>
 
             <button
+              type="button"
               onClick={() => setSelectedTicketBooking(null)}
-              className="w-full py-2.5 bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs rounded-xl transition-colors"
+              className="w-full py-2.5 bg-fiji-gradient bg-fiji-gradient-hover text-white font-extrabold text-xs rounded-xl transition-all cursor-pointer"
             >
               Done
             </button>

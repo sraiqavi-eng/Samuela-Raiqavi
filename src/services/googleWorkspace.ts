@@ -290,7 +290,7 @@ export async function saveVoucherToDrive(
 ): Promise<GoogleDriveFile> {
   const fileContent = `=====================================================
 FIJI HAPS OFFICIAL TRAVEL VOUCHER & BOARDING PASS
-Everything Fiji · All in One Place
+Discover the real Fijian experience
 =====================================================
 
 BOOKING VOUCHER CODE : ${booking.voucherCode}

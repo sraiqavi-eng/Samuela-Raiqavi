@@ -84,16 +84,16 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                   className="p-3 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer flex items-center justify-between group"
                 >
                   <div className="min-w-0 pr-3">
-                    <div className="flex items-center gap-1.5 text-[11px] text-teal-600 font-semibold mb-0.5">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#05758C] font-semibold mb-0.5">
                       <span>{item.subType}</span>
                       <span aria-hidden="true">·</span>
                       <span className="truncate">{item.locationName}</span>
                     </div>
-                    <div className="font-heading font-bold text-sm text-slate-900 group-hover:text-teal-700 truncate">
+                    <div className="font-heading font-bold text-sm text-slate-900 group-hover:text-[#0A5D6F] truncate">
                       {item.name}
                     </div>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-teal-600 group-hover:translate-x-0.5 transition-all shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-[#05758C] group-hover:translate-x-0.5 transition-all shrink-0" />
                 </div>
               ))}
             </div>

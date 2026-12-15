@@ -72,7 +72,7 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
     <div className="min-h-screen bg-slate-50 pb-28">
       
       {/* Banner */}
-      <section className="bg-slate-900 text-white relative overflow-hidden py-10 px-4 sm:px-6">
+      <section className="bg-[#051E26] text-white relative overflow-hidden py-10 px-4 sm:px-6">
         <div className="absolute inset-0 z-0">
           <img
             src={VILLAGE_IMAGE}
@@ -80,11 +80,11 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-30"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950 via-slate-950/80 to-slate-900/60" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#051E26] via-[#051E26]/85 to-[#0A5D6F]/65" />
         </div>
 
         <div className="relative z-10 max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 text-teal-400 font-bold text-xs uppercase tracking-wider mb-2">
+          <div className="flex items-center gap-2 text-[#5EEAD4] font-bold text-xs uppercase tracking-wider mb-2">
             <Tent className="w-4 h-4" />
             <span>Official Fiji Village Directory</span>
           </div>
@@ -107,8 +107,9 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
               Participating Cultural Villages
             </h2>
             <button
+              type="button"
               onClick={onNavigateToMap}
-              className="text-xs font-semibold text-teal-700 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-[#0A5D6F] hover:underline flex items-center gap-1 cursor-pointer"
             >
               <MapPin className="w-3.5 h-3.5" />
               <span>Map View</span>
@@ -121,11 +122,12 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
               return (
                 <button
                   key={village.id}
+                  type="button"
                   onClick={() => setSelectedVillageId(village.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border min-h-[44px] ${
+                  className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border min-h-[44px] cursor-pointer ${
                     isSelected
-                      ? 'bg-teal-700 text-white border-teal-800 shadow-sm'
-                      : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'
+                      ? 'bg-fiji-gradient text-white border-[#0A5D6F] shadow-sm'
+                      : 'bg-white text-slate-700 hover:bg-[#E6FAF8]/70 border-slate-200'
                   }`}
                 >
                   <Tent className="w-3.5 h-3.5" />
@@ -149,7 +151,7 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute top-3 left-3 bg-slate-900/80 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-lg">
+                <div className="absolute top-3 left-3 bg-[#051E26]/85 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-lg">
                   {activeVillage.province}
                 </div>
               </div>
@@ -157,8 +159,9 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
               {/* Action Buttons */}
               <div className="flex flex-col sm:flex-row gap-2">
                 <button
+                  type="button"
                   onClick={() => onBookItem(activeVillage)}
-                  className="flex-1 py-2.5 px-4 bg-teal-700 hover:bg-teal-600 text-white rounded-xl text-xs sm:text-sm font-extrabold transition-colors text-center shadow-md flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 px-4 bg-fiji-gradient bg-fiji-gradient-hover text-white rounded-xl text-xs sm:text-sm font-extrabold transition-colors text-center shadow-md flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <CalendarCheck className="w-4 h-4" />
                   <span>Book Homestay / Tour</span>
@@ -273,16 +276,16 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
         </div>
 
         {/* Interactive Sevusevu Etiquette Guide */}
-        <section className="bg-gradient-to-br from-teal-900 via-teal-950 to-slate-950 text-white rounded-3xl p-6 sm:p-10 shadow-xl border border-teal-800/40">
+        <section className="bg-gradient-to-br from-[#0A5D6F] via-[#073D4A] to-[#051E26] text-white rounded-3xl p-6 sm:p-10 shadow-xl border border-[#05758C]/30">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-bold mb-3 border border-teal-400/30">
-              <Sparkles className="w-3.5 h-3.5" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#05AFCC]/20 text-[#67E8F9] text-xs font-bold mb-3 border border-[#05AFCC]/35">
+              <Sparkles className="w-3.5 h-3.5 text-[#1DE4C4]" />
               <span>Interactive Cultural Etiquette Guide</span>
             </div>
             <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-white">
               The Sacred Sevusevu Protocol
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-teal-100/90 leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-cyan-50/90 leading-relaxed">
               When entering an indigenous Fijian village, presenting a bundle of Yaqona (kava roots) is the highest gesture of respect and goodwill. Walk through the 5 steps below to prepare for your village visit:
             </p>
           </div>
@@ -292,11 +295,12 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
             {sevusevuSteps.map((s, idx) => (
               <button
                 key={s.step}
+                type="button"
                 onClick={() => setActiveStep(idx)}
-                className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-2xl border transition-all text-center ${
+                className={`flex flex-col items-center justify-center p-2 sm:p-3 rounded-2xl border transition-all text-center cursor-pointer ${
                   activeStep === idx
-                    ? 'bg-teal-500 text-slate-950 font-bold border-white shadow-lg scale-105'
-                    : 'bg-teal-950/60 text-teal-200 border-teal-800/60 hover:bg-teal-900/60'
+                    ? 'bg-[#1DE4C4] text-[#051E26] font-bold border-white shadow-lg scale-105'
+                    : 'bg-[#051E26]/60 text-cyan-100 border-[#05758C]/40 hover:bg-[#0A5D6F]/60'
                 }`}
               >
                 <span className="text-[10px] sm:text-xs uppercase tracking-wider font-extrabold">Step {s.step}</span>

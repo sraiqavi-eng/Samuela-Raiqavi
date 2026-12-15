@@ -112,16 +112,16 @@ export const EssentialInfoView: React.FC = () => {
     <div className="min-h-screen bg-slate-50 pb-28">
       
       {/* Top Banner */}
-      <section className="bg-slate-900 text-white py-10 px-4 sm:px-6">
+      <section className="bg-gradient-to-r from-[#051E26] via-[#072B36] to-[#0A5D6F] text-white py-10 px-4 sm:px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="flex items-center gap-2 text-teal-400 font-bold text-xs uppercase tracking-wider mb-2">
-            <BookMarked className="w-4 h-4" />
+          <div className="flex items-center gap-2 text-[#5EEAD4] font-bold text-xs uppercase tracking-wider mb-2">
+            <BookMarked className="w-4 h-4 text-[#1DE4C4]" />
             <span>Essential Fiji Traveller Guide</span>
           </div>
           <h1 className="font-heading font-extrabold text-2xl sm:text-4xl text-white tracking-tight">
             Practical Visitor Information
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-slate-200 max-w-2xl leading-relaxed">
             Everything you need for a smooth, stress-free stay: live currency calculator, authentic audio phrasebook, driving rules, health advice, and emergency hotlines.
           </p>
 
@@ -133,11 +133,12 @@ export const EssentialInfoView: React.FC = () => {
               return (
                 <button
                   key={sec.id}
+                  type="button"
                   onClick={() => setActiveSection(sec.id)}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap min-h-[40px] ${
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap min-h-[40px] cursor-pointer ${
                     isActive
-                      ? 'bg-teal-500 text-slate-950 shadow-md font-extrabold'
-                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white'
+                      ? 'bg-[#1DE4C4] text-[#051E26] shadow-md font-extrabold'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
