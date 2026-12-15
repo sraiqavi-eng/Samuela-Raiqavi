@@ -1,6 +1,5 @@
 import express from 'express';
 import crypto from 'crypto';
-import { createServer as createViteServer } from 'vite';
 import dotenv from 'dotenv';
 import path from 'path';
 import nodemailer from 'nodemailer';
@@ -3578,6 +3577,7 @@ const PORT = resolvePort();
 async function start() {
   try {
     if (process.env.NODE_ENV !== 'production') {
+      const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({
         server: {
           middlewareMode: true,
