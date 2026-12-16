@@ -147,10 +147,14 @@ const paymentRateLimiter = createRateLimiter({
   message: 'Too many payment requests from this address. Please wait a few minutes and try again.',
 });
 
-const FJD_TO_USD_RATE = 0.45;
+const USD_TO_FJD_RATE = 2.22;
 
-function convertFjdToUsd(fjdAmount: number): number {
-  return Math.max(1, Number((fjdAmount * FJD_TO_USD_RATE).toFixed(2)));
+function convertUsdAmount(usdAmount: number): number {
+  return Math.max(1, Number(Number(usdAmount).toFixed(2)));
+}
+
+function convertUsdToFjd(usdAmount: number): number {
+  return Math.max(1, Math.round(usdAmount * USD_TO_FJD_RATE));
 }
 
 function getPaypalCredentialInfo() {
@@ -224,27 +228,31 @@ async function fulfillPaidStripeSession(session: Stripe.Checkout.Session) {
 
   if (newlyFulfilled) {
     try {
-      await dispatchBookingEmails(
-        {
-          id: checkout.bookingExternalId,
-          voucherCode: checkout.bookingRef,
-          listingName: checkout.listingName,
-          locationName: checkout.locationName,
-          optionSelected: checkout.optionSelected,
-          startDate: checkout.startDate,
-          endDate: checkout.endDate || undefined,
-          timeSlot: checkout.timeSlot || undefined,
-          guests: { adults: checkout.adults, children: checkout.children },
-          totalPriceFjd: checkout.totalPriceFjd,
-          depositAmountFjd: checkout.amountDueTodayFjd,
-          balanceDueFjd: checkout.balanceDueFjd,
-          paymentMethod: checkout.paymentMethod,
-          providerEmail: checkout.providerEmail,
-          guestInfo,
-        },
-        owner10Percent,
-        operatorShare
-      );
+      if (checkout.category === 'donation' || checkout.listingId === 'fijihaps-donation') {
+        await dispatchDonationEmails(checkout, guestInfo);
+      } else {
+        await dispatchBookingEmails(
+          {
+            id: checkout.bookingExternalId,
+            voucherCode: checkout.bookingRef,
+            listingName: checkout.listingName,
+            locationName: checkout.locationName,
+            optionSelected: checkout.optionSelected,
+            startDate: checkout.startDate,
+            endDate: checkout.endDate || undefined,
+            timeSlot: checkout.timeSlot || undefined,
+            guests: { adults: checkout.adults, children: checkout.children },
+            totalPriceFjd: checkout.totalPriceFjd,
+            depositAmountFjd: checkout.amountDueTodayFjd,
+            balanceDueFjd: checkout.balanceDueFjd,
+            paymentMethod: checkout.paymentMethod,
+            providerEmail: checkout.providerEmail,
+            guestInfo,
+          },
+          owner10Percent,
+          operatorShare
+        );
+      }
     } catch (err) {
       console.error('[STRIPE FULFILLMENT EMAIL DISPATCH ERROR]', err);
     }
@@ -445,8 +453,8 @@ async function dispatchBookingEmails(
     : grossFjd;
   const balanceOnArrivalFjd = isDepositOnly ? Math.max(0, grossFjd - paidTodayFjd) : 0;
   const customerPaymentSummary = isDepositOnly
-    ? `30% Deposit Paid Online (FJD $${paidTodayFjd.toLocaleString()}) · Balance Due on Arrival: FJD $${balanceOnArrivalFjd.toLocaleString()}`
-    : `Paid in Full Online (100% · FJD $${grossFjd.toLocaleString()})`;
+    ? `30% Deposit Paid Online (USD $${paidTodayFjd.toLocaleString()}) · Balance Due on Arrival: USD $${balanceOnArrivalFjd.toLocaleString()}`
+    : `Paid in Full Online (100% · USD $${grossFjd.toLocaleString()})`;
 
   const providerSlug = listingName.toLowerCase().replace(/[^a-z0-9]/g, '') || 'partner';
   const providerEmail = sanitizeEmailHeaderAddress(
@@ -457,7 +465,7 @@ async function dispatchBookingEmails(
 
   // ================= 1. EMAIL TO BACKEND OF WEBSITE (ADMIN) =================
   const adminSubject = stripCrlf(
-    `🔔 [FIJI HAPS BACKEND ALERT] New Booking: ${listingName} (Ref: ${voucherCode}) - 10% Revenue: FJD $${owner10Percent.toLocaleString()}`,
+    `🔔 [FIJI HAPS BACKEND ALERT] New Booking: ${listingName} (Ref: ${voucherCode}) - 10% Revenue: USD $${owner10Percent.toLocaleString()}`,
     240
   );
   const adminHtml = `
@@ -470,7 +478,7 @@ async function dispatchBookingEmails(
       <div style="padding: 24px;">
         <div style="background: #111827; border-radius: 12px; padding: 18px; margin-bottom: 20px; border: 1px solid #059669;">
           <div style="font-size: 11px; font-weight: bold; text-transform: uppercase; color: #10b981; letter-spacing: 1px;">10% App Platform Commission</div>
-          <div style="font-size: 26px; font-weight: 900; color: #34d399; margin: 4px 0; font-family: monospace;">FJD $${owner10Percent.toLocaleString()}</div>
+          <div style="font-size: 26px; font-weight: 900; color: #34d399; margin: 4px 0; font-family: monospace;">USD $${owner10Percent.toLocaleString()}</div>
           <div style="font-size: 12px; color: #94a3b8;">
             Deposited Directly to: <strong>${escapeHtml(bankAccount.bankName)}</strong> (•••• ${escapeHtml(bankAccount.accountNumber.slice(-4))})
           </div>
@@ -488,8 +496,8 @@ async function dispatchBookingEmails(
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Flight Number:</td><td style="padding: 8px 0; color: #f8fafc;">${escapeHtml(guestFlight)}</td></tr>
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Special Requests:</td><td style="padding: 8px 0; color: #f8fafc;">${escapeHtml(specialRequests)}</td></tr>
           <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Customer Payment:</td><td style="padding: 8px 0; color: #fde68a;">${escapeHtml(customerPaymentSummary)}</td></tr>
-          <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Gross Volume (100%):</td><td style="padding: 8px 0; font-weight: bold; color: #f8fafc; font-family: monospace;">FJD $${grossFjd.toLocaleString()}</td></tr>
-          <tr><td style="padding: 8px 0; color: #94a3b8;">Operator Net Share (90%):</td><td style="padding: 8px 0; color: #f8fafc; font-family: monospace;">FJD $${operatorShare.toLocaleString()}</td></tr>
+          <tr style="border-bottom: 1px solid #1e293b;"><td style="padding: 8px 0; color: #94a3b8;">Gross Volume (100%):</td><td style="padding: 8px 0; font-weight: bold; color: #f8fafc; font-family: monospace;">USD $${grossFjd.toLocaleString()}</td></tr>
+          <tr><td style="padding: 8px 0; color: #94a3b8;">Operator Net Share (90%):</td><td style="padding: 8px 0; color: #f8fafc; font-family: monospace;">USD $${operatorShare.toLocaleString()}</td></tr>
         </table>
 
         <div style="margin-top: 24px; padding: 12px 16px; background: #0f172a; border-radius: 10px; border: 1px solid #334155; font-size: 12px; color: #94a3b8;">
@@ -499,7 +507,7 @@ async function dispatchBookingEmails(
     </div>
   `;
 
-  const adminPlainText = `FIJI HAPS BACKEND NOTIFICATION: New Booking confirmed for ${listingName}. Voucher: ${voucherCode}. Lead Guest: ${guestName} (${guestEmail}, ${guestPhone}). Dates: ${dates}. Payment: ${customerPaymentSummary}. Total Gross: FJD $${grossFjd}. 10% Platform Revenue: FJD $${owner10Percent} deposited to ${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)}). Provider dispatched: ${providerEmail}.`;
+  const adminPlainText = `FIJI HAPS BACKEND NOTIFICATION: New Booking confirmed for ${listingName}. Voucher: ${voucherCode}. Lead Guest: ${guestName} (${guestEmail}, ${guestPhone}). Dates: ${dates}. Payment: ${customerPaymentSummary}. Total Gross: USD $${grossFjd}. 10% Platform Revenue: USD $${owner10Percent} deposited to ${bankAccount.bankName} (•••• ${bankAccount.accountNumber.slice(-4)}). Provider dispatched: ${providerEmail}.`;
 
   await sendEmailNotification({
     to: settings.backendEmail,
@@ -556,7 +564,7 @@ async function dispatchBookingEmails(
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Guest Count:</td><td style="padding: 7px 0; color: #0f172a;">${adultsCount} Adults, ${childrenCount} Children</td></tr>
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Special Requests:</td><td style="padding: 7px 0; color: #0f172a;">${escapeHtml(specialRequests)}</td></tr>
             <tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 7px 0; color: #64748b;">Payment Status:</td><td style="padding: 7px 0; color: #0f172a;">${escapeHtml(customerPaymentSummary)}</td></tr>
-            <tr><td style="padding: 7px 0; color: #64748b;">Operator Net Settlement Share (90%):</td><td style="padding: 7px 0; font-weight: bold; color: #059669; font-family: monospace; font-size: 14px;">FJD $${operatorShare.toLocaleString()}</td></tr>
+            <tr><td style="padding: 7px 0; color: #64748b;">Operator Net Settlement Share (90%):</td><td style="padding: 7px 0; font-weight: bold; color: #059669; font-family: monospace; font-size: 14px;">USD $${operatorShare.toLocaleString()}</td></tr>
           </table>
         </div>
 
@@ -567,7 +575,7 @@ async function dispatchBookingEmails(
     </div>
   `;
 
-  const providerPlainText = `GUEST RESERVATION DISPATCH for ${listingName}: Guest ${guestName} (${guestEmail}, ${guestPhone}). Booking Voucher: ${voucherCode}. Dates: ${dates}. Package: ${optionSelected}. Payment: ${customerPaymentSummary}. Operator Net Settlement: FJD $${operatorShare}. Please verify voucher upon guest check-in.`;
+  const providerPlainText = `GUEST RESERVATION DISPATCH for ${listingName}: Guest ${guestName} (${guestEmail}, ${guestPhone}). Booking Voucher: ${voucherCode}. Dates: ${dates}. Package: ${optionSelected}. Payment: ${customerPaymentSummary}. Operator Net Settlement: USD $${operatorShare}. Please verify voucher upon guest check-in.`;
 
   await sendEmailNotification({
     to: providerEmail,
@@ -591,6 +599,100 @@ async function dispatchBookingEmails(
     grossAmountFjd: grossFjd,
     operatorShareFjd: operatorShare,
   });
+}
+
+async function dispatchDonationEmails(checkout: any, guestInfo: any) {
+  const [settings, bankAccount] = await Promise.all([
+    getOwnerSettingsRecord(),
+    getOwnerBankAccountRecord(),
+  ]);
+
+  const donationRef = stripCrlf(checkout.bookingRef || 'FJ-DON-00000', 60);
+  const donorName = stripCrlf(guestInfo?.fullName || 'Fiji Haps Supporter', 120);
+  const donorEmail = stripCrlf(guestInfo?.email || '', 160);
+  const donorNote = stripCrlf(guestInfo?.specialRequests || 'General platform support', 500);
+  const amountFjd = Number(checkout.totalPriceFjd) || 0;
+  const channelLabel = stripCrlf((checkout.paymentChannel || 'stripe').toUpperCase(), 40);
+
+  const adminSubject = stripCrlf(
+    `[FIJI HAPS DONATION] USD $${amountFjd.toLocaleString()} received from ${donorName} (Ref: ${donationRef})`,
+    240
+  );
+  const adminHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #051E26; color: #f1f5f9; border-radius: 16px; overflow: hidden; border: 1px solid #0A5D6F;">
+      <div style="background: linear-gradient(135deg, #0A5D6F, #02B9A7); padding: 24px; text-align: center;">
+        <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800;">Community Support Contribution Received</h1>
+        <p style="margin: 4px 0 0 0; color: #E6FAF8; font-size: 13px;">100% credited to ${escapeHtml(bankAccount.bankName)} (•••• ${escapeHtml(bankAccount.accountNumber.slice(-4))})</p>
+      </div>
+      <div style="padding: 24px;">
+        <div style="font-size: 28px; font-weight: 900; color: #02B9A7; margin-bottom: 16px; font-family: monospace;">USD $${amountFjd.toLocaleString()}</div>
+        <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #cbd5e1;">
+          <tr style="border-bottom: 1px solid #0A5D6F;"><td style="padding: 8px 0; color: #94a3b8;">Reference:</td><td style="padding: 8px 0; font-weight: bold; font-family: monospace;">${escapeHtml(donationRef)}</td></tr>
+          <tr style="border-bottom: 1px solid #0A5D6F;"><td style="padding: 8px 0; color: #94a3b8;">Supporter:</td><td style="padding: 8px 0; font-weight: bold;">${escapeHtml(donorName)}</td></tr>
+          <tr style="border-bottom: 1px solid #0A5D6F;"><td style="padding: 8px 0; color: #94a3b8;">Email:</td><td style="padding: 8px 0;">${escapeHtml(donorEmail || 'Not provided')}</td></tr>
+          <tr style="border-bottom: 1px solid #0A5D6F;"><td style="padding: 8px 0; color: #94a3b8;">Channel:</td><td style="padding: 8px 0;">${escapeHtml(channelLabel)}</td></tr>
+          <tr><td style="padding: 8px 0; color: #94a3b8;">Message:</td><td style="padding: 8px 0;">${escapeHtml(donorNote)}</td></tr>
+        </table>
+      </div>
+    </div>
+  `;
+  const adminPlain = `FIJI HAPS DONATION RECEIVED: USD $${amountFjd} from ${donorName} (${donorEmail || 'no email'}). Ref: ${donationRef}. Channel: ${channelLabel}. Message: ${donorNote}.`;
+
+  await sendEmailNotification({
+    to: settings.backendEmail,
+    subject: adminSubject,
+    htmlBody: adminHtml,
+    plainText: adminPlain,
+    senderEmail: settings.senderEmail,
+  });
+
+  await insertDispatchedEmailRecord({
+    externalId: `EM-${Date.now()}-DON-ADMIN`,
+    bookingRef: donationRef,
+    recipientType: 'backend_admin',
+    to: settings.backendEmail,
+    recipientName: 'Website Backend Admin',
+    subject: adminSubject,
+    htmlBody: adminHtml,
+    plainText: adminPlain,
+    status: 'delivered',
+    listingName: 'Support fijihaps.com',
+    grossAmountFjd: amountFjd,
+    owner15PercentCutFjd: amountFjd,
+    operatorShareFjd: 0,
+  });
+
+  if (donorEmail && donorEmail.includes('@') && donorEmail !== 'supporter@fijihaps.com') {
+    const donorSubject = stripCrlf(
+      `Vinaka Vakalevu! Your Support Receipt for fijihaps.com (Ref: ${donationRef})`,
+      240
+    );
+    const donorHtml = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff; color: #1e293b; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0;">
+        <div style="background: linear-gradient(135deg, #0A5D6F, #02B9A7); padding: 24px; text-align: center; color: white;">
+          <h1 style="margin: 0; font-size: 20px; font-weight: 800;">Vinaka Vakalevu, ${escapeHtml(donorName)}</h1>
+          <p style="margin: 6px 0 0 0; font-size: 13px; color: #E6FAF8;">Thank you for supporting fijihaps.com</p>
+        </div>
+        <div style="padding: 24px;">
+          <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+            Your contribution of <strong>USD $${amountFjd.toLocaleString()}</strong> helps individuals access rehabilitation, recovery programmes, and essential community assistance. Every donation brings us one step closer to making a lasting difference.
+          </p>
+          <div style="background: #f8fafc; border-radius: 12px; padding: 16px; border: 1px solid #e2e8f0; margin-top: 16px; font-size: 13px;">
+            <div><strong>Receipt Reference:</strong> ${escapeHtml(donationRef)}</div>
+            <div style="margin-top: 6px;"><strong>Payment Method:</strong> ${escapeHtml(channelLabel)}</div>
+          </div>
+        </div>
+      </div>
+    `;
+    const donorPlain = `Vinaka Vakalevu ${donorName}! Thank you for your contribution of USD $${amountFjd} to fijihaps.com. Receipt Reference: ${donationRef}.`;
+    await sendEmailNotification({
+      to: donorEmail,
+      subject: donorSubject,
+      htmlBody: donorHtml,
+      plainText: donorPlain,
+      senderEmail: settings.senderEmail,
+    });
+  }
 }
 
 // ================= USER AUTH SYNC ENDPOINT (FIREBASE AUTH -> CLOUD SQL) =================
@@ -1259,27 +1361,34 @@ app.post('/api/owner/mpaisa-approve', requireOwnerAuth, async (req, res) => {
 
     if (result.newlyFulfilled) {
       try {
-        await dispatchBookingEmails(
-          {
-            id: result.checkout.bookingExternalId,
-            voucherCode: result.checkout.bookingRef,
-            listingName: result.checkout.listingName,
-            locationName: result.checkout.locationName,
-            optionSelected: result.checkout.optionSelected,
-            startDate: result.checkout.startDate,
-            endDate: result.checkout.endDate || undefined,
-            timeSlot: result.checkout.timeSlot || undefined,
-            guests: { adults: result.checkout.adults, children: result.checkout.children },
-            totalPriceFjd: result.checkout.totalPriceFjd,
-            depositAmountFjd: result.checkout.amountDueTodayFjd,
-            balanceDueFjd: result.checkout.balanceDueFjd,
-            paymentMethod: result.checkout.paymentMethod,
-            providerEmail: result.checkout.providerEmail,
-            guestInfo: result.guestInfo,
-          },
-          result.owner10Percent,
-          result.operatorShare
-        );
+        if (
+          result.checkout.category === 'donation' ||
+          result.checkout.listingId === 'fijihaps-donation'
+        ) {
+          await dispatchDonationEmails(result.checkout, result.guestInfo);
+        } else {
+          await dispatchBookingEmails(
+            {
+              id: result.checkout.bookingExternalId,
+              voucherCode: result.checkout.bookingRef,
+              listingName: result.checkout.listingName,
+              locationName: result.checkout.locationName,
+              optionSelected: result.checkout.optionSelected,
+              startDate: result.checkout.startDate,
+              endDate: result.checkout.endDate || undefined,
+              timeSlot: result.checkout.timeSlot || undefined,
+              guests: { adults: result.checkout.adults, children: result.checkout.children },
+              totalPriceFjd: result.checkout.totalPriceFjd,
+              depositAmountFjd: result.checkout.amountDueTodayFjd,
+              balanceDueFjd: result.checkout.balanceDueFjd,
+              paymentMethod: result.checkout.paymentMethod,
+              providerEmail: result.checkout.providerEmail,
+              guestInfo: result.guestInfo,
+            },
+            result.owner10Percent,
+            result.operatorShare
+          );
+        }
       } catch (err) {
         console.error('[PAYMENT APPROVAL EMAIL DISPATCH ERROR]', err);
       }
@@ -1387,8 +1496,8 @@ app.get('/api/payments/config', async (req, res) => {
       remittanceRecipientName: effectiveRemittanceName,
       remittancePhone: effectiveRemittancePhone || null,
       remittanceInstructions: settings.remittanceInstructions.trim() || null,
-      fjdToUsdRate: FJD_TO_USD_RATE,
-      currency: 'FJD',
+      usdToFjdRate: USD_TO_FJD_RATE,
+      currency: 'USD',
     });
   } catch {
     const stripeInfo = getStripeSecretInfo();
@@ -1411,8 +1520,8 @@ app.get('/api/payments/config', async (req, res) => {
       remittanceRecipientName: 'FIJI HAPS',
       remittancePhone: null,
       remittanceInstructions: null,
-      fjdToUsdRate: FJD_TO_USD_RATE,
-      currency: 'FJD',
+      usdToFjdRate: USD_TO_FJD_RATE,
+      currency: 'USD',
     });
   }
 });
@@ -1684,10 +1793,10 @@ app.post('/api/payments/mpaisa/submit-receipt', paymentRateLimiter, async (req, 
     // Notify backend owner email immediately so they can verify in Owner Portal -> M-PAiSA Approvals
     try {
       const verifySubject = stripCrlf(
-        `📲 [M-PAiSA VERIFY] FJD $${updated.amountDueTodayFjd} Receipt Submitted · ${updated.listingName} (${updated.bookingRef})`,
+        `📲 [M-PAiSA VERIFY] USD $${updated.amountDueTodayFjd} (~FJD $${convertUsdToFjd(updated.amountDueTodayFjd)}) Receipt Submitted · ${updated.listingName} (${updated.bookingRef})`,
         240
       );
-      const verifyPlain = `M-PAiSA receipt submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: FJD $${updated.amountDueTodayFjd} (Total Booking: FJD $${updated.totalPriceFjd}). Sender M-PAiSA Phone: ${mpaisaSenderPhone}. Vodafone Receipt ID: ${mpaisaReceiptId.toUpperCase()}. Open FIJI HAPS Owner Portal -> M-PAiSA Approvals to confirm.`;
+      const verifyPlain = `M-PAiSA receipt submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: USD $${updated.amountDueTodayFjd} (~FJD $${convertUsdToFjd(updated.amountDueTodayFjd)}) (Total Booking: USD $${updated.totalPriceFjd}). Sender M-PAiSA Phone: ${mpaisaSenderPhone}. Vodafone Receipt ID: ${mpaisaReceiptId.toUpperCase()}. Open FIJI HAPS Owner Portal -> M-PAiSA Approvals to confirm.`;
       const verifyHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #090d16; color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #1e293b;">
           <h2 style="margin: 0 0 8px 0; color: #10b981;">FIJI HAPS · M-PAiSA Verification Needed</h2>
@@ -1698,7 +1807,7 @@ app.post('/api/payments/mpaisa/submit-receipt', paymentRateLimiter, async (req, 
             <tr><td style="padding: 6px 0; color: #94a3b8;">Guest:</td><td style="padding: 6px 0;">${escapeHtml(guestInfo.fullName)} · ${escapeHtml(guestInfo.email)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">M-PAiSA Sender Phone:</td><td style="padding: 6px 0; font-weight: bold;">${escapeHtml(mpaisaSenderPhone)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Vodafone Receipt ID:</td><td style="padding: 6px 0; font-weight: bold; color: #fbbf24;">${escapeHtml(mpaisaReceiptId.toUpperCase())}</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">FJD $${updated.amountDueTodayFjd.toLocaleString()}</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${updated.amountDueTodayFjd.toLocaleString()} (~FJD $${convertUsdToFjd(updated.amountDueTodayFjd).toLocaleString()})</td></tr>
           </table>
           <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">Open your FIJI HAPS Owner Portal → <strong>M-PAiSA Approvals</strong> tab once you verify receipt in your M-PAiSA account.</p>
         </div>
@@ -1758,8 +1867,8 @@ app.post('/api/payments/mpaisa/submit-receipt', paymentRateLimiter, async (req, 
 app.get('/api/payments/mpaisa/status/:bookingRef', async (req, res) => {
   try {
     const bookingRef = req.params.bookingRef.trim();
-    if (!/^FJ-HAPS-\d{4,10}$/.test(bookingRef)) {
-      return res.status(400).json({ success: false, error: 'Invalid booking reference format.' });
+    if (!/^FJ-(HAPS|DON)-\d{4,10}$/.test(bookingRef)) {
+      return res.status(400).json({ success: false, error: 'Invalid reference format.' });
     }
     const checkout = await getCheckoutByBookingRef(bookingRef);
     if (!checkout) {
@@ -1939,7 +2048,7 @@ app.post('/api/payments/paypal/initiate', paymentRateLimiter, async (req, res) =
       });
     }
 
-    const amountDueTodayUsd = convertFjdToUsd(pricing.amountDueTodayFjd);
+    const amountDueTodayUsd = convertUsdAmount(pricing.amountDueTodayFjd);
 
     // Automated PayPal Orders v2 REST API flow
     if (paypalInfo.apiConfigured) {
@@ -2231,7 +2340,7 @@ app.post('/api/payments/paypal/capture-order', paymentRateLimiter, async (req, r
         paymentMethod: checkout.paymentMethod,
         paymentChannel: 'paypal' as const,
         paypalTransactionId: captureId || orderId,
-        paypalAmountUsd: convertFjdToUsd(checkout.amountDueTodayFjd),
+        paypalAmountUsd: convertUsdAmount(checkout.amountDueTodayFjd),
         providerEmail: checkout.providerEmail,
         providerPhone: checkout.providerPhone,
         guestInfo,
@@ -2308,14 +2417,14 @@ app.post('/api/payments/paypal/submit-receipt', paymentRateLimiter, async (req, 
       // fallback
     }
 
-    const amountUsd = convertFjdToUsd(updated.amountDueTodayFjd);
+    const amountUsd = convertUsdAmount(updated.amountDueTodayFjd);
 
     try {
       const verifySubject = stripCrlf(
-        `🅿️ [PAYPAL VERIFY] USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd}) · ${updated.listingName} (${updated.bookingRef})`,
+        `🅿️ [PAYPAL VERIFY] USD $${amountUsd.toFixed(2)} · ${updated.listingName} (${updated.bookingRef})`,
         240
       );
-      const verifyPlain = `PayPal receipt submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd}). PayPal Sender: ${paypalPayerEmail}. PayPal Transaction ID: ${paypalTransactionId.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
+      const verifyPlain = `PayPal receipt submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: USD $${amountUsd.toFixed(2)}. PayPal Sender: ${paypalPayerEmail}. PayPal Transaction ID: ${paypalTransactionId.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
       const verifyHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #090d16; color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #1e293b;">
           <h2 style="margin: 0 0 8px 0; color: #38bdf8;">FIJI HAPS · PayPal Verification Needed</h2>
@@ -2326,7 +2435,7 @@ app.post('/api/payments/paypal/submit-receipt', paymentRateLimiter, async (req, 
             <tr><td style="padding: 6px 0; color: #94a3b8;">Guest:</td><td style="padding: 6px 0;">${escapeHtml(guestInfo.fullName)} · ${escapeHtml(guestInfo.email)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Payer PayPal Email:</td><td style="padding: 6px 0; font-weight: bold;">${escapeHtml(paypalPayerEmail)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">PayPal Transaction ID:</td><td style="padding: 6px 0; font-weight: bold; color: #fbbf24;">${escapeHtml(paypalTransactionId.toUpperCase())}</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd.toLocaleString()})</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${amountUsd.toFixed(2)}</td></tr>
           </table>
           <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">Open your FIJI HAPS Owner Portal → <strong>Payment Approvals</strong> tab once you confirm receipt in PayPal.</p>
         </div>
@@ -2537,7 +2646,7 @@ app.post('/api/payments/payoneer/initiate', paymentRateLimiter, async (req, res)
       });
     }
 
-    const amountDueTodayUsd = convertFjdToUsd(pricing.amountDueTodayFjd);
+    const amountDueTodayUsd = convertUsdAmount(pricing.amountDueTodayFjd);
     const sessionId = `payoneer_${bookingExternalId}`;
     await createPendingCheckoutRecord({
       sessionId,
@@ -2651,14 +2760,14 @@ app.post('/api/payments/payoneer/submit-receipt', paymentRateLimiter, async (req
       // fallback
     }
 
-    const amountUsd = convertFjdToUsd(updated.amountDueTodayFjd);
+    const amountUsd = convertUsdAmount(updated.amountDueTodayFjd);
 
     try {
       const verifySubject = stripCrlf(
-        `🌐 [PAYONEER VERIFY] USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd}) · ${updated.listingName} (${updated.bookingRef})`,
+        `🌐 [PAYONEER VERIFY] USD $${amountUsd.toFixed(2)} · ${updated.listingName} (${updated.bookingRef})`,
         240
       );
-      const verifyPlain = `Payoneer payment submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd}). Sender Email: ${payoneerPayerEmail}. Payoneer Ref ID: ${payoneerTransactionId.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
+      const verifyPlain = `Payoneer payment submitted by ${guestInfo.fullName} (${guestInfo.email}). Experience: ${updated.listingName}. Amount Due Today: USD $${amountUsd.toFixed(2)}. Sender Email: ${payoneerPayerEmail}. Payoneer Ref ID: ${payoneerTransactionId.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
       const verifyHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #090d16; color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #1e293b;">
           <h2 style="margin: 0 0 8px 0; color: #fb923c;">FIJI HAPS · Payoneer Verification Needed</h2>
@@ -2669,7 +2778,7 @@ app.post('/api/payments/payoneer/submit-receipt', paymentRateLimiter, async (req
             <tr><td style="padding: 6px 0; color: #94a3b8;">Guest:</td><td style="padding: 6px 0;">${escapeHtml(guestInfo.fullName)} · ${escapeHtml(guestInfo.email)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Payer Email:</td><td style="padding: 6px 0; font-weight: bold;">${escapeHtml(payoneerPayerEmail)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Payoneer Reference ID:</td><td style="padding: 6px 0; font-weight: bold; color: #fbbf24;">${escapeHtml(payoneerTransactionId.toUpperCase())}</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${amountUsd.toFixed(2)} (FJD $${updated.amountDueTodayFjd.toLocaleString()})</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${amountUsd.toFixed(2)}</td></tr>
           </table>
           <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">Open your FIJI HAPS Owner Portal → <strong>Payment Approvals</strong> tab once you confirm receipt in Payoneer.</p>
         </div>
@@ -2915,7 +3024,7 @@ app.post('/api/payments/remittance/initiate', paymentRateLimiter, async (req, re
       });
     }
 
-    const amountDueTodayUsd = convertFjdToUsd(pricing.amountDueTodayFjd);
+    const amountDueTodayUsd = convertUsdAmount(pricing.amountDueTodayFjd);
     const sessionId = `remit_${bookingExternalId}`;
     await createPendingCheckoutRecord({
       sessionId,
@@ -3039,14 +3148,14 @@ app.post('/api/payments/remittance/submit-receipt', paymentRateLimiter, async (r
       // fallback
     }
 
-    const amountUsd = convertFjdToUsd(updated.amountDueTodayFjd);
+    const amountUsd = convertUsdAmount(updated.amountDueTodayFjd);
 
     try {
       const verifySubject = stripCrlf(
-        `🌍 [${remittanceProvider.toUpperCase()} VERIFY] FJD $${updated.amountDueTodayFjd} (~USD $${amountUsd.toFixed(2)}) · ${updated.listingName} (${updated.bookingRef})`,
+        `🌍 [${remittanceProvider.toUpperCase()} VERIFY] USD $${amountUsd.toFixed(2)} · ${updated.listingName} (${updated.bookingRef})`,
         240
       );
-      const verifyPlain = `${remittanceProvider} transfer submitted by ${remittanceSenderName} (${guestInfo.email}). Experience: ${updated.listingName}. Receive Amount: FJD $${updated.amountDueTodayFjd} (~USD $${amountUsd.toFixed(2)}). MTCN / Ref: ${remittanceReference.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
+      const verifyPlain = `${remittanceProvider} transfer submitted by ${remittanceSenderName} (${guestInfo.email}). Experience: ${updated.listingName}. Receive Amount: USD $${amountUsd.toFixed(2)} (~FJD $${convertUsdToFjd(amountUsd)}). MTCN / Ref: ${remittanceReference.toUpperCase()}. Open FIJI HAPS Owner Portal -> Payment Approvals to confirm.`;
       const verifyHtml = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #090d16; color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #1e293b;">
           <h2 style="margin: 0 0 8px 0; color: #facc15;">FIJI HAPS · ${escapeHtml(remittanceProvider)} Verification Needed</h2>
@@ -3058,7 +3167,7 @@ app.post('/api/payments/remittance/submit-receipt', paymentRateLimiter, async (r
             <tr><td style="padding: 6px 0; color: #94a3b8;">Sender Name:</td><td style="padding: 6px 0; font-weight: bold;">${escapeHtml(remittanceSenderName)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Guest Email:</td><td style="padding: 6px 0;">${escapeHtml(guestInfo.email)}</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">MTCN / Reference ID:</td><td style="padding: 6px 0; font-weight: bold; color: #fbbf24;">${escapeHtml(remittanceReference.toUpperCase())}</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">FJD $${updated.amountDueTodayFjd.toLocaleString()} (~USD $${amountUsd.toFixed(2)})</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Amount Sent Today:</td><td style="padding: 6px 0; font-weight: bold; color: #34d399;">USD $${amountUsd.toFixed(2)} (~FJD $${convertUsdToFjd(amountUsd).toLocaleString()})</td></tr>
           </table>
           <p style="font-size: 12px; color: #94a3b8; margin-top: 16px;">Open your FIJI HAPS Owner Portal → <strong>Payment Approvals</strong> tab once the ${escapeHtml(remittanceProvider)} transfer arrives in your M-PAiSA / account.</p>
         </div>
@@ -3283,7 +3392,7 @@ app.post('/api/payments/create-checkout-session', paymentRateLimiter, async (req
         success: false,
         stripeConfigured: false,
         error:
-          'Live card checkout is awaiting Stripe API key setup. Please add STRIPE_SECRET_KEY in Cloud Run Secrets and redeploy to accept live FJD payments.',
+          'Live card checkout is awaiting Stripe API key setup. Please add STRIPE_SECRET_KEY in Cloud Run Secrets and redeploy to accept live USD payments.',
       });
     }
 
@@ -3299,7 +3408,7 @@ app.post('/api/payments/create-checkout-session', paymentRateLimiter, async (req
       line_items: [
         {
           price_data: {
-            currency: 'fjd',
+            currency: 'usd',
             unit_amount: Math.round(pricing.amountDueTodayFjd * 100),
             product_data: {
               name: `${listingName} — ${pricing.optionSelected}`,
@@ -3441,6 +3550,737 @@ app.post('/api/payments/verify-session', paymentRateLimiter, async (req, res) =>
   }
 });
 
+// ================= PLATFORM DONATIONS (STRIPE, PAYPAL, M-PAISA, PAYONEER, REMITTANCE) =================
+
+app.post('/api/donations/initiate', paymentRateLimiter, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const rawAmount = Number(body.amountFjd);
+    const amountFjd = Number.isFinite(rawAmount) ? Math.round(rawAmount) : 0;
+    if (amountFjd < 5 || amountFjd > 50000) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter a contribution between USD $5 and USD $50,000.',
+      });
+    }
+
+    const rawChannel = typeof body.paymentChannel === 'string' ? body.paymentChannel.trim().toLowerCase() : '';
+    const allowedChannels = new Set(['stripe', 'paypal', 'mpaisa', 'payoneer', 'remittance']);
+    if (!allowedChannels.has(rawChannel)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please choose an active payment method.',
+      });
+    }
+    const paymentChannel = rawChannel as 'stripe' | 'paypal' | 'mpaisa' | 'payoneer' | 'remittance';
+
+    const donorName =
+      typeof body.donorName === 'string' ? body.donorName.trim().slice(0, 120) : '';
+    const donorEmail =
+      typeof body.donorEmail === 'string' ? body.donorEmail.trim().slice(0, 160) : '';
+    const note = typeof body.note === 'string' ? body.note.trim().slice(0, 400) : '';
+
+    if (donorName.length < 2 || !donorEmail.includes('@')) {
+      return res.status(400).json({
+        success: false,
+        error: 'Please enter your name and a valid email address for your receipt.',
+      });
+    }
+
+    let dbUserId: number | null = null;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = await adminAuth.verifyIdToken(authHeader.slice(7).trim());
+        if (decoded.email) {
+          const userRow = await getOrCreateUser(decoded.uid, decoded.email);
+          dbUserId = userRow.id;
+        }
+      } catch {
+        // Optional guest contribution
+      }
+    }
+
+    const donationExternalId = `DON-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`;
+    const donationRef = `FJ-DON-${Math.floor(10000 + Math.random() * 90000)}`;
+    const todayIso = new Date().toISOString().split('T')[0];
+    const amountUsd = convertUsdAmount(amountFjd);
+    const settings = await getOwnerSettingsRecord();
+    const guestInfo = {
+      fullName: donorName,
+      email: donorEmail,
+      phone: '',
+      country: 'Supporter',
+      specialRequests: note || 'Support fijihaps.com & local Fiji SMEs',
+    };
+    const optionSelected = note ? `Donation: ${note.slice(0, 80)}` : 'Support fijihaps.com';
+
+    if (paymentChannel === 'stripe') {
+      const stripe = getStripeClient();
+      if (!stripe) {
+        return res.status(503).json({
+          success: false,
+          error: 'Card payments via Stripe are not configured on this server yet.',
+        });
+      }
+      const baseUrl = getCheckoutBaseUrl(req);
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        customer_email: donorEmail,
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              unit_amount: amountUsd * 100,
+              product_data: {
+                name: 'Support fijihaps.com',
+                description: note
+                  ? `Community contribution (${donationRef}) · ${note.slice(0, 100)}`
+                  : `Community contribution (${donationRef})`,
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        metadata: {
+          isDonation: 'true',
+          donationExternalId,
+          donationRef,
+        },
+        success_url: `${baseUrl}/?donation_session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}/?donation_cancelled=1`,
+      });
+
+      await createPendingCheckoutRecord({
+        sessionId: session.id,
+        bookingExternalId: donationExternalId,
+        bookingRef: donationRef,
+        userId: dbUserId,
+        listingId: 'fijihaps-donation',
+        listingName: 'Support fijihaps.com',
+        category: 'donation',
+        subType: 'Community Support',
+        locationName: 'Fiji Islands',
+        optionSelected,
+        startDate: todayIso,
+        adults: 1,
+        children: 0,
+        paymentMethod: 'credit_card',
+        totalPriceFjd: amountFjd,
+        amountDueTodayFjd: amountFjd,
+        balanceDueFjd: 0,
+        providerEmail: settings.backendEmail,
+        providerPhone: settings.mpaisaNumber || '',
+        guestInfo,
+        paymentChannel: 'stripe',
+        status: 'pending',
+      });
+
+      return res.json({
+        success: true,
+        channel: 'stripe',
+        checkoutUrl: session.url,
+        sessionId: session.id,
+        donationRef,
+        amountFjd,
+      });
+    }
+
+    if (paymentChannel === 'paypal') {
+      const paypalInfo = getPaypalCredentialInfo();
+      const paypalAccount = settings.paypalAccount.trim();
+      const paypalMeHandle = settings.paypalMeHandle.trim();
+      if (!paypalInfo.apiConfigured && !paypalAccount && !paypalMeHandle) {
+        return res.status(503).json({
+          success: false,
+          error: 'PayPal receiving details are not configured yet.',
+        });
+      }
+
+      if (paypalInfo.apiConfigured) {
+        const tokenResult = await getPaypalAccessToken();
+        if (!tokenResult) {
+          return res.status(503).json({
+            success: false,
+            error: 'Unable to connect to PayPal API.',
+          });
+        }
+        const baseUrl = getCheckoutBaseUrl(req);
+        const orderRes = await fetch(`${tokenResult.apiBase}/v2/checkout/orders`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokenResult.accessToken}`,
+            'Content-Type': 'application/json',
+            Prefer: 'return=representation',
+          },
+          body: JSON.stringify({
+            intent: 'CAPTURE',
+            purchase_units: [
+              {
+                reference_id: donationRef,
+                custom_id: donationRef,
+                invoice_id: donationRef,
+                description: `Support fijihaps.com (${donationRef})`.slice(0, 127),
+                amount: {
+                  currency_code: 'USD',
+                  value: amountUsd.toFixed(2),
+                },
+              },
+            ],
+            application_context: {
+              brand_name: 'FIJI HAPS',
+              landing_page: 'LOGIN',
+              user_action: 'PAY_NOW',
+              return_url: `${baseUrl}/?donation_paypal_return=1&donation_ref=${encodeURIComponent(donationRef)}`,
+              cancel_url: `${baseUrl}/?donation_cancelled=1`,
+            },
+          }),
+        });
+        const orderData: any = await orderRes.json();
+        const approveLink = Array.isArray(orderData?.links)
+          ? orderData.links.find((l: any) => l.rel === 'payer-action' || l.rel === 'approve')?.href
+          : null;
+        if (!orderRes.ok || !orderData?.id || !approveLink) {
+          return res.status(502).json({
+            success: false,
+            error: orderData?.message || 'Unable to start PayPal donation checkout.',
+          });
+        }
+
+        await createPendingCheckoutRecord({
+          sessionId: orderData.id,
+          bookingExternalId: donationExternalId,
+          bookingRef: donationRef,
+          userId: dbUserId,
+          listingId: 'fijihaps-donation',
+          listingName: 'Support fijihaps.com',
+          category: 'donation',
+          subType: 'Community Support',
+          locationName: 'Fiji Islands',
+          optionSelected,
+          startDate: todayIso,
+          adults: 1,
+          children: 0,
+          paymentMethod: 'credit_card',
+          totalPriceFjd: amountFjd,
+          amountDueTodayFjd: amountFjd,
+          balanceDueFjd: 0,
+          providerEmail: settings.backendEmail,
+          providerPhone: settings.mpaisaNumber || '',
+          guestInfo,
+          paymentChannel: 'paypal',
+          status: 'pending',
+        });
+
+        return res.json({
+          success: true,
+          channel: 'paypal',
+          mode: 'api',
+          approveUrl: approveLink,
+          orderId: orderData.id,
+          donationRef,
+          amountFjd,
+          amountUsd,
+        });
+      }
+
+      const sessionId = `paypal_${donationExternalId}`;
+      await createPendingCheckoutRecord({
+        sessionId,
+        bookingExternalId: donationExternalId,
+        bookingRef: donationRef,
+        userId: dbUserId,
+        listingId: 'fijihaps-donation',
+        listingName: 'Support fijihaps.com',
+        category: 'donation',
+        subType: 'Community Support',
+        locationName: 'Fiji Islands',
+        optionSelected,
+        startDate: todayIso,
+        adults: 1,
+        children: 0,
+        paymentMethod: 'credit_card',
+        totalPriceFjd: amountFjd,
+        amountDueTodayFjd: amountFjd,
+        balanceDueFjd: 0,
+        providerEmail: settings.backendEmail,
+        providerPhone: settings.mpaisaNumber || '',
+        guestInfo,
+        paymentChannel: 'paypal',
+        status: 'awaiting_paypal',
+      });
+
+      const paypalPayUrl = paypalMeHandle
+        ? `https://www.paypal.com/paypalme/${encodeURIComponent(paypalMeHandle)}/${amountUsd.toFixed(2)}USD`
+        : null;
+
+      return res.json({
+        success: true,
+        channel: 'paypal',
+        mode: 'direct',
+        donationRef,
+        paypalAccount: paypalAccount || null,
+        paypalMeHandle: paypalMeHandle || null,
+        paypalPayUrl,
+        amountFjd,
+        amountUsd,
+      });
+    }
+
+    if (paymentChannel === 'mpaisa') {
+      if (!settings.mpaisaNumber.trim()) {
+        return res.status(503).json({
+          success: false,
+          error: 'M-PAiSA merchant number is not configured yet.',
+        });
+      }
+      const sessionId = `mpaisa_${donationExternalId}`;
+      await createPendingCheckoutRecord({
+        sessionId,
+        bookingExternalId: donationExternalId,
+        bookingRef: donationRef,
+        userId: dbUserId,
+        listingId: 'fijihaps-donation',
+        listingName: 'Support fijihaps.com',
+        category: 'donation',
+        subType: 'Community Support',
+        locationName: 'Fiji Islands',
+        optionSelected,
+        startDate: todayIso,
+        adults: 1,
+        children: 0,
+        paymentMethod: 'credit_card',
+        totalPriceFjd: amountFjd,
+        amountDueTodayFjd: amountFjd,
+        balanceDueFjd: 0,
+        providerEmail: settings.backendEmail,
+        providerPhone: settings.mpaisaNumber.trim(),
+        guestInfo,
+        paymentChannel: 'mpaisa',
+        status: 'awaiting_mpaisa',
+      });
+
+      return res.json({
+        success: true,
+        channel: 'mpaisa',
+        donationRef,
+        mpaisaNumber: settings.mpaisaNumber.trim(),
+        mpaisaBusinessName: settings.mpaisaBusinessName || 'FIJI HAPS',
+        amountFjd,
+      });
+    }
+
+    if (paymentChannel === 'payoneer') {
+      const payoneerEmail = settings.payoneerEmail.trim();
+      const payoneerPayDetails = settings.payoneerPayDetails.trim();
+      if (!payoneerEmail && !payoneerPayDetails) {
+        return res.status(503).json({
+          success: false,
+          error: 'Payoneer receiving details are not configured yet.',
+        });
+      }
+      const sessionId = `payoneer_${donationExternalId}`;
+      await createPendingCheckoutRecord({
+        sessionId,
+        bookingExternalId: donationExternalId,
+        bookingRef: donationRef,
+        userId: dbUserId,
+        listingId: 'fijihaps-donation',
+        listingName: 'Support fijihaps.com',
+        category: 'donation',
+        subType: 'Community Support',
+        locationName: 'Fiji Islands',
+        optionSelected,
+        startDate: todayIso,
+        adults: 1,
+        children: 0,
+        paymentMethod: 'credit_card',
+        totalPriceFjd: amountFjd,
+        amountDueTodayFjd: amountFjd,
+        balanceDueFjd: 0,
+        providerEmail: settings.backendEmail,
+        providerPhone: settings.mpaisaNumber || '',
+        guestInfo,
+        paymentChannel: 'payoneer',
+        status: 'awaiting_payoneer',
+      });
+
+      return res.json({
+        success: true,
+        channel: 'payoneer',
+        donationRef,
+        payoneerEmail: payoneerEmail || null,
+        payoneerPayDetails: payoneerPayDetails || null,
+        payoneerPayUrl: toSafeHttpUrlServer(payoneerPayDetails),
+        amountFjd,
+        amountUsd,
+      });
+    }
+
+    // Remittance (Western Union / WorldRemit / Remitly)
+    const remittanceProvider = normalizeRemittanceProvider(body.remittanceProvider);
+    const recipientName =
+      settings.remittanceRecipientName.trim() ||
+      settings.mpaisaBusinessName.trim() ||
+      'FIJI HAPS';
+    const recipientPhone =
+      settings.remittancePhone.trim() || settings.mpaisaNumber.trim();
+    const instructions = settings.remittanceInstructions.trim();
+
+    if (!recipientPhone && !instructions) {
+      return res.status(503).json({
+        success: false,
+        error: 'Remittance receiving details are not configured yet.',
+      });
+    }
+
+    const sessionId = `remit_${donationExternalId}`;
+    await createPendingCheckoutRecord({
+      sessionId,
+      bookingExternalId: donationExternalId,
+      bookingRef: donationRef,
+      userId: dbUserId,
+      listingId: 'fijihaps-donation',
+      listingName: 'Support fijihaps.com',
+      category: 'donation',
+      subType: 'Community Support',
+      locationName: 'Fiji Islands',
+      optionSelected,
+      startDate: todayIso,
+      adults: 1,
+      children: 0,
+      paymentMethod: 'credit_card',
+      totalPriceFjd: amountFjd,
+      amountDueTodayFjd: amountFjd,
+      balanceDueFjd: 0,
+      providerEmail: settings.backendEmail,
+      providerPhone: recipientPhone,
+      guestInfo,
+      paymentChannel: 'remittance',
+      remittanceProvider,
+      status: 'awaiting_remittance',
+    });
+
+    return res.json({
+      success: true,
+      channel: 'remittance',
+      donationRef,
+      remittanceProvider,
+      providerUrl: getRemittanceProviderUrl(remittanceProvider),
+      recipientName,
+      recipientPhone: recipientPhone || null,
+      instructions: instructions || null,
+      amountFjd,
+      amountUsd,
+    });
+  } catch (error) {
+    console.error('Failed to initiate donation:', error);
+    return res.status(500).json({
+      success: false,
+      error: 'Unable to start donation checkout.',
+    });
+  }
+});
+
+app.post('/api/donations/submit-receipt', paymentRateLimiter, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const donationRef = typeof body.donationRef === 'string' ? body.donationRef.trim() : '';
+    const channel = typeof body.channel === 'string' ? body.channel.trim().toLowerCase() : '';
+
+    if (!/^FJ-DON-\d{4,10}$/.test(donationRef)) {
+      return res.status(400).json({ success: false, error: 'Invalid donation reference code.' });
+    }
+
+    let updated: any = null;
+    let referenceSummary = '';
+
+    if (channel === 'mpaisa') {
+      const mpaisaSenderPhone =
+        typeof body.mpaisaSenderPhone === 'string' ? body.mpaisaSenderPhone.trim().slice(0, 40) : '';
+      const mpaisaReceiptId =
+        typeof body.mpaisaReceiptId === 'string' ? body.mpaisaReceiptId.trim().slice(0, 60) : '';
+      if (mpaisaSenderPhone.replace(/[^0-9+]/g, '').length < 6) {
+        return res.status(400).json({ success: false, error: 'Please enter the M-PAiSA mobile number used.' });
+      }
+      if (mpaisaReceiptId.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+        return res.status(400).json({ success: false, error: 'Please enter your M-PAiSA receipt ID.' });
+      }
+      updated = await submitMpaisaReceiptRecord({
+        bookingRef: donationRef,
+        mpaisaSenderPhone,
+        mpaisaReceiptId,
+      });
+      referenceSummary = `M-PAiSA ${mpaisaReceiptId.toUpperCase()} (${mpaisaSenderPhone})`;
+    } else if (channel === 'paypal') {
+      const paypalPayerEmail =
+        typeof body.paypalPayerEmail === 'string' ? body.paypalPayerEmail.trim().slice(0, 140) : '';
+      const paypalTransactionId =
+        typeof body.paypalTransactionId === 'string' ? body.paypalTransactionId.trim().slice(0, 60) : '';
+      if (!paypalPayerEmail.includes('@')) {
+        return res.status(400).json({ success: false, error: 'Please enter the PayPal email used.' });
+      }
+      if (paypalTransactionId.replace(/[^a-zA-Z0-9-]/g, '').length < 5) {
+        return res.status(400).json({ success: false, error: 'Please enter your PayPal transaction ID.' });
+      }
+      updated = await submitPaypalReceiptRecord({
+        bookingRef: donationRef,
+        paypalPayerEmail,
+        paypalTransactionId,
+      });
+      referenceSummary = `PayPal ${paypalTransactionId.toUpperCase()} (${paypalPayerEmail})`;
+    } else if (channel === 'payoneer') {
+      const payoneerPayerEmail =
+        typeof body.payoneerPayerEmail === 'string' ? body.payoneerPayerEmail.trim().slice(0, 140) : '';
+      const payoneerTransactionId =
+        typeof body.payoneerTransactionId === 'string' ? body.payoneerTransactionId.trim().slice(0, 80) : '';
+      if (!payoneerPayerEmail.includes('@')) {
+        return res.status(400).json({ success: false, error: 'Please enter the Payoneer email used.' });
+      }
+      if (payoneerTransactionId.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+        return res.status(400).json({ success: false, error: 'Please enter your Payoneer transaction reference.' });
+      }
+      updated = await submitPayoneerReceiptRecord({
+        bookingRef: donationRef,
+        payoneerPayerEmail,
+        payoneerTransactionId,
+      });
+      referenceSummary = `Payoneer ${payoneerTransactionId.toUpperCase()} (${payoneerPayerEmail})`;
+    } else if (channel === 'remittance') {
+      const remittanceProvider = normalizeRemittanceProvider(body.remittanceProvider);
+      const remittanceSenderName =
+        typeof body.remittanceSenderName === 'string' ? body.remittanceSenderName.trim().slice(0, 120) : '';
+      const remittanceReference =
+        typeof body.remittanceReference === 'string' ? body.remittanceReference.trim().slice(0, 80) : '';
+      if (remittanceSenderName.length < 2) {
+        return res.status(400).json({ success: false, error: 'Please enter the sender full name.' });
+      }
+      if (remittanceReference.replace(/[^a-zA-Z0-9-]/g, '').length < 4) {
+        return res.status(400).json({ success: false, error: 'Please enter your MTCN or transfer reference.' });
+      }
+      updated = await submitRemittanceReceiptRecord({
+        bookingRef: donationRef,
+        remittanceProvider,
+        remittanceSenderName,
+        remittanceReference,
+      });
+      referenceSummary = `${remittanceProvider} ${remittanceReference.toUpperCase()} (${remittanceSenderName})`;
+    } else {
+      return res.status(400).json({ success: false, error: 'Invalid payment channel.' });
+    }
+
+    if (!updated) {
+      return res.status(404).json({
+        success: false,
+        error: 'Pending donation reference not found or already confirmed.',
+      });
+    }
+
+    const settings = await getOwnerSettingsRecord();
+    let donorInfo = { fullName: 'Supporter', email: '' };
+    try {
+      donorInfo = JSON.parse(updated.guestInfoJson);
+    } catch {
+      // fallback
+    }
+
+    try {
+      const subject = stripCrlf(
+        `[DONATION VERIFY] USD $${updated.totalPriceFjd} · ${referenceSummary} (${updated.bookingRef})`,
+        240
+      );
+      const plainText = `Donation receipt submitted by ${donorInfo.fullName} (${donorInfo.email}). Amount: USD $${updated.totalPriceFjd}. Reference: ${referenceSummary}. Donation Ref: ${updated.bookingRef}. Approve in Owner Portal -> Payment Approvals.`;
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #051E26; color: #f8fafc; border-radius: 16px; padding: 24px; border: 1px solid #0A5D6F;">
+          <h2 style="margin: 0 0 8px 0; color: #02B9A7;">FIJI HAPS · Donation Verification Needed</h2>
+          <p style="font-size: 13px; color: #cbd5e1;">A supporter submitted a transfer receipt:</p>
+          <p style="font-size: 14px; font-weight: bold; color: #fff;">USD $${updated.totalPriceFjd.toLocaleString()} · ${escapeHtml(referenceSummary)}</p>
+          <p style="font-size: 12px; color: #94a3b8;">Supporter: ${escapeHtml(donorInfo.fullName)} (${escapeHtml(donorInfo.email)}) · Ref: ${escapeHtml(updated.bookingRef)}</p>
+        </div>
+      `;
+      await insertDispatchedEmailRecord({
+        externalId: `EM-${Date.now()}-DON-VERIFY`,
+        bookingRef: updated.bookingRef,
+        recipientType: 'backend_admin',
+        to: settings.backendEmail,
+        recipientName: 'FIJI HAPS Owner Verification',
+        subject,
+        htmlBody,
+        plainText,
+        status: 'delivered',
+        listingName: 'Support fijihaps.com',
+        grossAmountFjd: updated.totalPriceFjd,
+        owner15PercentCutFjd: updated.totalPriceFjd,
+        operatorShareFjd: 0,
+      });
+      await sendEmailNotification({
+        to: settings.backendEmail,
+        subject,
+        htmlBody,
+        plainText,
+        senderEmail: settings.senderEmail,
+      });
+    } catch (emailErr) {
+      console.error('[DONATION VERIFY EMAIL ERROR]', emailErr);
+    }
+
+    return res.json({
+      success: true,
+      donation: {
+        donationRef: updated.bookingRef,
+        amountFjd: updated.totalPriceFjd,
+        amountUsd: convertUsdAmount(updated.totalPriceFjd),
+        channel,
+        donorName: donorInfo.fullName,
+        donorEmail: donorInfo.email,
+        referenceSummary,
+        status: 'pending' as const,
+        createdAt: updated.createdAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    console.error('Failed to submit donation receipt:', error);
+    return res.status(500).json({ success: false, error: 'Unable to submit donation receipt.' });
+  }
+});
+
+app.post('/api/donations/verify-session', paymentRateLimiter, async (req, res) => {
+  try {
+    const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId.trim() : '';
+    if (!sessionId || !sessionId.startsWith('cs_')) {
+      return res.status(400).json({ success: false, error: 'Invalid Stripe session identifier.' });
+    }
+
+    const pendingCheckout = await getCheckoutBySessionId(sessionId);
+    if (!pendingCheckout || pendingCheckout.category !== 'donation') {
+      return res.status(404).json({ success: false, error: 'Donation checkout session not found.' });
+    }
+
+    const stripe = getStripeClient();
+    if (!stripe) {
+      return res.status(503).json({ success: false, error: 'Stripe gateway is not configured.' });
+    }
+
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    if (session.payment_status !== 'paid') {
+      return res.status(402).json({ success: false, error: 'Card payment has not completed yet.' });
+    }
+
+    const fulfilled = await fulfillPaidStripeSession(session);
+    if (!fulfilled) {
+      return res.status(404).json({ success: false, error: 'Unable to locate donation record.' });
+    }
+
+    const { checkout, guestInfo } = fulfilled;
+    return res.json({
+      success: true,
+      donation: {
+        donationRef: checkout.bookingRef,
+        amountFjd: checkout.totalPriceFjd,
+        amountUsd: convertUsdAmount(checkout.totalPriceFjd),
+        channel: 'stripe' as const,
+        donorName: guestInfo.fullName,
+        donorEmail: guestInfo.email,
+        note: guestInfo.specialRequests || '',
+        status: 'confirmed' as const,
+        createdAt: checkout.createdAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    console.error('Failed to verify Stripe donation session:', error);
+    return res.status(500).json({ success: false, error: 'Unable to verify donation status.' });
+  }
+});
+
+app.post('/api/donations/paypal/capture-order', paymentRateLimiter, async (req, res) => {
+  try {
+    const tokenResult = await getPaypalAccessToken();
+    if (!tokenResult) {
+      return res.status(503).json({ success: false, error: 'PayPal API credentials are not configured.' });
+    }
+    const orderId = typeof req.body?.orderId === 'string' ? req.body.orderId.trim() : '';
+    if (!orderId) {
+      return res.status(400).json({ success: false, error: 'Missing PayPal order ID.' });
+    }
+
+    const existing = await getCheckoutBySessionId(orderId);
+    if (!existing || existing.paymentChannel !== 'paypal' || existing.category !== 'donation') {
+      return res.status(404).json({ success: false, error: 'PayPal donation order not found.' });
+    }
+
+    let orderStatus = '';
+    let captureId: string | null = null;
+    const getRes = await fetch(`${tokenResult.apiBase}/v2/checkout/orders/${encodeURIComponent(orderId)}`, {
+      headers: { Authorization: `Bearer ${tokenResult.accessToken}` },
+    });
+    const orderDetails: any = await getRes.json();
+
+    if (orderDetails?.status === 'COMPLETED') {
+      orderStatus = 'COMPLETED';
+      captureId = orderDetails?.purchase_units?.[0]?.payments?.captures?.[0]?.id || orderId;
+    } else if (orderDetails?.status === 'APPROVED') {
+      const capRes = await fetch(
+        `${tokenResult.apiBase}/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${tokenResult.accessToken}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+      const capData: any = await capRes.json();
+      if (!capRes.ok || capData?.status !== 'COMPLETED') {
+        return res.status(402).json({
+          success: false,
+          error: capData?.message || 'PayPal capture did not complete.',
+        });
+      }
+      orderStatus = 'COMPLETED';
+      captureId = capData?.purchase_units?.[0]?.payments?.captures?.[0]?.id || orderId;
+    }
+
+    if (orderStatus !== 'COMPLETED') {
+      return res.status(402).json({ success: false, error: 'PayPal payment was not approved.' });
+    }
+
+    const fulfilled = await completePaidCheckoutAtomic({
+      sessionId: orderId,
+      stripePaymentIntentId: captureId,
+    });
+    if (!fulfilled) {
+      return res.status(404).json({ success: false, error: 'Donation record not found.' });
+    }
+
+    const { checkout, guestInfo, newlyFulfilled } = fulfilled;
+    if (newlyFulfilled) {
+      try {
+        await dispatchDonationEmails(checkout, guestInfo);
+      } catch (err) {
+        console.error('[PAYPAL DONATION EMAIL ERROR]', err);
+      }
+    }
+
+    return res.json({
+      success: true,
+      donation: {
+        donationRef: checkout.bookingRef,
+        amountFjd: checkout.totalPriceFjd,
+        amountUsd: convertUsdAmount(checkout.totalPriceFjd),
+        channel: 'paypal' as const,
+        donorName: guestInfo.fullName,
+        donorEmail: guestInfo.email,
+        note: guestInfo.specialRequests || '',
+        status: 'confirmed' as const,
+        createdAt: checkout.createdAt.toISOString(),
+      },
+    });
+  } catch (error) {
+    console.error('Failed to capture PayPal donation:', error);
+    return res.status(500).json({ success: false, error: 'Unable to verify PayPal donation.' });
+  }
+});
+
 // 7. Owner Simulator Endpoint (Strictly Owner-Authenticated; guest free/paid checkouts use /api/payments/*)
 app.post('/api/bookings', requireOwnerAuth, async (req, res) => {
   try {
@@ -3525,15 +4365,23 @@ function getSeoBaseUrl(req: express.Request): string {
 
 app.get('/robots.txt', (req, res) => {
   const baseUrl = stripCrlf(getSeoBaseUrl(req), 200);
-  res.type('text/plain').send(
-    `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
-  );
+  res
+    .status(200)
+    .setHeader('Content-Type', 'text/plain; charset=utf-8')
+    .setHeader('Cache-Control', 'public, max-age=3600')
+    .send(
+      `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${baseUrl}/sitemap.xml\n`
+    );
 });
 
-app.get('/sitemap.xml', (req, res) => {
+app.get(['/sitemap.xml', '/sitemap_index.xml', '/sitemap'], (req, res) => {
   const baseUrl = escapeHtml(getSeoBaseUrl(req));
   const lastMod = new Date().toISOString().split('T')[0];
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>
+  res
+    .status(200)
+    .setHeader('Content-Type', 'application/xml; charset=utf-8')
+    .setHeader('Cache-Control', 'public, max-age=3600')
+    .send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>${baseUrl}/</loc>

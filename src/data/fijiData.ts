@@ -90,7 +90,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Iconic luxury resort featuring Fiji\'s only genuine overwater bures suspended over a protected marine sanctuary. Traditional iTaukei architecture with hand-woven magimagi coconut fiber detailing.',
     image: accLikulikuImg,
     priceLevel: '$$$$',
-    priceEstimate: 'FJD $1,890 - $3,360 / night',
+    priceEstimate: 'USD $851 - $1,512 / night',
     rating: 4.9,
     reviewsCount: 428,
     contact: {
@@ -114,7 +114,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Renowned 5-star beachfront resort styled like a traditional Fijian village nestled in 40 acres of lush landscaped gardens with signature Talai Butler service and Bebe Spa sanctuary.',
     image: accCoralCoastImg,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $609 - $1,208 / night',
+    priceEstimate: 'USD $274 - $543 / night',
     rating: 4.8,
     reviewsCount: 890,
     contact: {
@@ -138,7 +138,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'The historic "Grand Old Lady of the Pacific", built in 1914 facing Suva Harbour. Colonial elegance combined with modern luxury, walking distance to the Fiji Museum and Thurston Gardens.',
     image: accGrandPacificImg,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $441 - $893 / night',
+    priceEstimate: 'USD $198 - $402 / night',
     rating: 4.7,
     reviewsCount: 512,
     contact: {
@@ -162,7 +162,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'A once-in-a-lifetime immersion living inside one of the 200 thatched bures in Fiji\'s last preserved ancestral village. Sleep on woven voivoi mats, share home-cooked meals with your host family, and participate in evening kava talanoa.',
     image: accNavalaVillageImg,
     priceLevel: '$',
-    priceEstimate: 'FJD $100 - $147 / night (Includes Meals & Sevusevu)',
+    priceEstimate: 'USD $45 - $66 / night (Includes Meals & Sevusevu)',
     rating: 4.9,
     reviewsCount: 164,
     contact: {
@@ -186,7 +186,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Eco-haven situated right on the world-famous Manta Ray channel. Offers both social beachfront safari tents and private sunrise bures with in-house marine biologists guiding daily reef conservation swims.',
     image: accYasawaDrawaqaImg,
     priceLevel: '$$',
-    priceEstimate: 'FJD $126 - $368 / night',
+    priceEstimate: 'USD $57 - $165 / night',
     rating: 4.8,
     reviewsCount: 620,
     contact: {
@@ -210,7 +210,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Award-winning eco-luxury resort founded by legendary oceanographer Jean-Michel Cousteau. World-class scuba diving on the Namena Marine Reserve with resident marine biologists, organic farm-to-table cuisine.',
     image: accSavusavuBayImg,
     priceLevel: '$$$$',
-    priceEstimate: 'FJD $1,733 - $2,940 / night',
+    priceEstimate: 'USD $780 - $1,323 / night',
     rating: 5.0,
     reviewsCount: 310,
     contact: {
@@ -234,7 +234,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Popular beachfront hub on Wailoaloa beach, just 15 minutes from Nadi International Airport. Clean modern self-contained apartments and lively beachfront deck featuring nightly Polynesian fire dancers.',
     image: accWailoaloaNadiImg,
     priceLevel: '$$',
-    priceEstimate: 'FJD $147 - $294 / night',
+    priceEstimate: 'USD $66 - $132 / night',
     rating: 4.4,
     reviewsCount: 940,
     contact: {
@@ -258,7 +258,7 @@ export const ACCOMMODATIONS: AccommodationItem[] = [
     description: 'Private clifftop holiday villas perched high above the Somosomo Strait with panoramic views across the rainbow reef. Self-catering kitchens, private plunge pools, and private boat charters.',
     image: accTaveuniStraitImg,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $515 - $1,029 / night',
+    priceEstimate: 'USD $232 - $463 / night',
     rating: 4.8,
     reviewsCount: 180,
     contact: {
@@ -287,7 +287,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     cuisineType: 'Authentic Fijian (iTaukei & Indo-Fijian)',
     signatureDishes: ['Fresh Walu Kokoda in Coconut Shell', 'Lovo Pork & Taro Leaf Rourou', 'Cassava Chips with Chili Aioli', 'Vudi Vakasoso (Banana Dessert)'],
     priceLevel: '$$',
-    priceEstimate: 'FJD $37 - $68 per person',
+    priceEstimate: 'USD $17 - $31 per person',
     rating: 4.8,
     reviewsCount: 780,
     contact: {
@@ -311,7 +311,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     cuisineType: 'Italian Woodfired Pizza & Craft Cocktails',
     signatureDishes: ['Signature Diavola Chili Pizza', 'Tropical Coconut Mojito', 'Cloud 9 Spritz'],
     priceLevel: '$$$',
-    priceEstimate: 'FJD $63 - $126 per person',
+    priceEstimate: 'USD $28 - $57 per person',
     rating: 4.9,
     reviewsCount: 1450,
     contact: {
@@ -336,7 +336,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     cuisineType: 'Pacific Seafood & Chargrill',
     signatureDishes: ['Fresh Mud Crab in Garlic Butter', 'Pan-seared Coral Trout', 'Grilled Rock Lobster Tail'],
     priceLevel: '$$$$',
-    priceEstimate: 'FJD $89 - $168 per person',
+    priceEstimate: 'USD $40 - $76 per person',
     rating: 4.8,
     reviewsCount: 520,
     contact: {
@@ -360,7 +360,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     cuisineType: 'Local Fijian, Indo-Fijian & Seafood',
     signatureDishes: ['Crispy Beer Battered Mahi-Mahi', 'Slow-cooked Goat Curry with Dhal & Roti', 'Papaya Lime Smoothie'],
     priceLevel: '$',
-    priceEstimate: 'FJD $19 - $37 per person',
+    priceEstimate: 'USD $9 - $17 per person',
     rating: 4.7,
     reviewsCount: 680,
     contact: {
@@ -383,7 +383,7 @@ export const FOOD_ITEMS: FoodItem[] = [
     cuisineType: 'Cocktails, Fiji Bitter & Bar Bites',
     signatureDishes: ['Fiji Gold & Fiji Bitter on tap', 'Island Spiced Rum Punch', 'Spicy BBQ Chicken Wings'],
     priceLevel: '$$',
-    priceEstimate: 'FJD $21 - $53 per person',
+    priceEstimate: 'USD $9 - $24 per person',
     rating: 4.5,
     reviewsCount: 390,
     contact: {
@@ -407,7 +407,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'Air-conditioned modern coaches and private vans operating 24/7 directly from Nadi International Airport arrivals hall to all Denarau resorts, Coral Coast hotels, and Suva.',
     image: transNadiAirportImg,
     schedule: 'Departs continuously with international flight arrivals (every 30 mins)',
-    fareEstimate: 'FJD $26 Denarau / FJD $58 Coral Coast / FJD $100 Suva',
+    fareEstimate: 'USD $12 Denarau / USD $26 Coral Coast / USD $45 Suva',
     bookingTip: 'Book upon arrival at the tourist transport counter or pre-book for a personalized welcome shell lei.',
     contact: {
       phone: '+679 672 2433',
@@ -427,7 +427,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'High-speed modern air-conditioned catamarans with viewing decks linking Port Denarau to 20+ islands in the Mamanucas and Yasawas (Yasawa Flyer).',
     image: transSouthSeaCatamaranImg,
     schedule: 'Mamanuca departures: 9:00 AM, 12:15 PM, 3:15 PM. Yasawa Flyer: 8:45 AM daily.',
-    fareEstimate: 'FJD $147 - $294 one way depending on island distance',
+    fareEstimate: 'USD $66 - $132 one way depending on island distance',
     bookingTip: 'Get the "Bula Pass" for multi-day hop-on hop-off travel between Yasawa islands.',
     contact: {
       phone: '+679 675 0500',
@@ -447,7 +447,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'The affordable, scenic way to travel between Nadi and Suva along the Queens Highway via the Coral Coast. Modern air-conditioned coaches stopping at major resorts, towns, and junctions.',
     image: transFijiCoachBusImg,
     schedule: 'Departs Nadi & Suva hourly between 6:00 AM and 6:30 PM',
-    fareEstimate: 'FJD $24 Nadi to Suva (One Way)',
+    fareEstimate: 'USD $11 Nadi to Suva (One Way)',
     bookingTip: 'Buy a disposable bus card at bus station counters as cash is not accepted onboard buses under Fiji law.',
     contact: {
       phone: '+679 670 0043',
@@ -466,7 +466,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'Scheduled twin-otter and ATR flights connecting Nadi and Suva to Savusavu (Vanua Levu), Taveuni (Matei), Kadavu (Vunisea), and Rotuma. Spectacular bird\'s-eye views over barrier reefs.',
     image: transFijiLinkPlaneImg,
     schedule: 'Daily multiple frequencies to Suva, Savusavu, and Taveuni',
-    fareEstimate: 'FJD $168 - $368 one way',
+    fareEstimate: 'USD $76 - $165 one way',
     bookingTip: 'Check baggage weight allowances carefully on Twin Otter flights (15kg checked + 5kg cabin).',
     contact: {
       phone: '+679 672 0888',
@@ -485,7 +485,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'Official metered yellow taxis in Nadi and Suva. Look for yellow registration plates starting with "LT" or "LH". Fixed rates apply for airport pickups with surcharge after 10 PM.',
     image: transNadiTaxiImg,
     schedule: 'Available 24/7 at airport ranks, taxi stands, and resort lobbies',
-    fareEstimate: 'Flagfall FJD $5.25 (Airport) / FJD $2.10 (Town); approx FJD $26 Nadi to Denarau',
+    fareEstimate: 'Flagfall USD $2 (Airport) / USD $1 (Town); approx USD $12 Nadi to Denarau',
     bookingTip: 'Always request the driver turn on the meter ("Mita kerekere") or agree on the price before boarding.',
     contact: {
       phone: '+679 672 2777',
@@ -504,7 +504,7 @@ export const TRANSPORT_ITEMS: TransportItem[] = [
     description: 'Roll-on roll-off passenger and vehicle ferry service linking Viti Levu (Natovi Jetty) to Nabouwalu (Vanua Levu) and Buresala (Ovalau / Levuka historical town). Includes connecting bus from Suva.',
     image: transOvalauFerryImg,
     schedule: 'Daily departures linking Suva bus terminal to Vanua Levu',
-    fareEstimate: 'FJD $58 - $79 per adult (Bus + Ferry combined)',
+    fareEstimate: 'USD $26 - $35 per adult (Bus + Ferry combined)',
     bookingTip: 'Reserve 48 hours in advance during school holidays and festive seasons.',
     contact: {
       phone: '+679 331 5644',
@@ -543,7 +543,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     description: 'Spectacular protected rainforest sanctuary managed by the local indigenous community. Features three cascading waterfalls with deep volcanic swimming pools surrounded by giant ferns and tropical birds.',
     image: attrBoumaFallsImg,
     priceLevel: '$',
-    priceEstimate: 'FJD $32 park entry fee (directly funds Bouma village school & clinic)',
+    priceEstimate: 'USD $14 park entry fee (directly funds Bouma village school & clinic)',
     rating: 4.9,
     reviewsCount: 460,
     features: ['Three Tier Waterfall Hike', 'Natural Freshwater Pools', 'Rare Orange Dove Spotting', 'Indigenous Community Run'],
@@ -561,7 +561,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     description: 'Fiji\'s first National Park and a UNESCO tentative world heritage site. Parabolic sand dunes towering up to 60 meters high holding 2,600-year-old Lapita archaeological pottery fragments and mahogany forest trails.',
     image: attrSigatokaDunesImg,
     priceLevel: '$',
-    priceEstimate: 'FJD $16 entry fee',
+    priceEstimate: 'USD $7 entry fee',
     rating: 4.7,
     reviewsCount: 580,
     features: ['Lapita Archaeological Site', 'Panoramic Ocean Vistas', 'Two Marked Walking Loops (1hr & 2hr)', 'Visitor Center'],
@@ -579,7 +579,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     description: 'Nestled in the shadows of the Sleeping Giant mountain ridge, this 20-hectare paradise was originally founded by actor Raymond Burr. Showcases over 2,000 species of exotic Asian orchids, Cattleya hybrids, lily ponds, and boardwalks through native rainforest.',
     image: attrSleepingGiantImg,
     priceLevel: '$$',
-    priceEstimate: 'FJD $26 adult / FJD $13 child (includes iced tropical punch)',
+    priceEstimate: 'USD $12 adult / USD $6 child (includes iced tropical punch)',
     rating: 4.8,
     reviewsCount: 890,
     features: ['Over 2,000 Orchid Varieties', 'Native Rainforest Canopy Walkway', 'Complimentary Fruit Juice', 'Sabeto Mountain Backdrop'],
@@ -596,7 +596,7 @@ export const ATTRACTION_ITEMS: AttractionItem[] = [
     description: 'The largest Hindu temple in the Southern Hemisphere. Features vibrant Dravidian gopuram towers hand-carved and painted by master temple artisans from South India, dedicated to Lord Murugan.',
     image: attrNadiTempleImg,
     priceLevel: '$',
-    priceEstimate: 'FJD $5.25 entry fee (includes sarong loan)',
+    priceEstimate: 'USD $2 entry fee (includes sarong loan)',
     rating: 4.6,
     reviewsCount: 740,
     features: ['Dravidian Temple Architecture', 'Intricate Ceiling Murals', 'Photography in Courtyards'],
@@ -639,7 +639,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     fitnessLevel: 'Moderate',
     equipmentProvided: true,
     priceLevel: '$$$$',
-    priceEstimate: 'FJD $441 - $578 (Includes marine park conservation levy)',
+    priceEstimate: 'USD $198 - $260 (Includes marine park conservation levy)',
     rating: 5.0,
     reviewsCount: 840,
     contact: {
@@ -663,7 +663,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     fitnessLevel: 'Challenging',
     equipmentProvided: false,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $200 - $294 boat charter',
+    priceEstimate: 'USD $90 - $132 boat charter',
     rating: 4.9,
     reviewsCount: 310,
     contact: {
@@ -686,7 +686,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     fitnessLevel: 'Easy',
     equipmentProvided: true,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $310 adult / FJD $158 child',
+    priceEstimate: 'USD $139 adult / USD $70 child',
     rating: 4.9,
     reviewsCount: 1680,
     contact: {
@@ -709,7 +709,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     fitnessLevel: 'Moderate',
     equipmentProvided: false,
     priceLevel: '$',
-    priceEstimate: 'FJD $37 trail pass (Lavena Village Eco-Project)',
+    priceEstimate: 'USD $17 trail pass (Lavena Village Eco-Project)',
     rating: 4.9,
     reviewsCount: 520,
     contact: {
@@ -732,7 +732,7 @@ export const ACTIVITY_ITEMS: ActivityItem[] = [
     fitnessLevel: 'Easy',
     equipmentProvided: true,
     priceLevel: '$$$',
-    priceEstimate: 'FJD $261 adult / FJD $146 child',
+    priceEstimate: 'USD $118 adult / USD $59 child',
     rating: 4.8,
     reviewsCount: 1240,
     contact: {
@@ -776,7 +776,7 @@ export const EVENTS_DATA: EventItem[] = [
     datePeriod: 'weekend',
     dateDisplay: 'This Friday & Saturday · 5:00 PM - 10:00 PM',
     venue: 'My Suva Picnic Park & Seafront',
-    admission: 'Free Entry · Food $5 - $15',
+    admission: 'Free Entry · Food USD $2 - $7',
     contact: {
       address: 'Queen Elizabeth Drive, Suva'
     }
@@ -794,7 +794,7 @@ export const EVENTS_DATA: EventItem[] = [
     datePeriod: 'month',
     dateDisplay: 'October 15 - 18 · Full Day Matches',
     venue: 'Lawaqa Park Stadium, Sigatoka',
-    admission: 'FJD $16 Embankment / FJD $32 Grandstand',
+    admission: 'USD $7 Embankment / USD $14 Grandstand',
     contact: {
       website: 'fijicoralcoast7s.com'
     }
@@ -848,7 +848,7 @@ export const EVENTS_DATA: EventItem[] = [
     datePeriod: 'upcoming',
     dateDisplay: 'Coming Next Month',
     venue: 'Prince Charles Park, Nadi Town',
-    admission: 'FJD $5.25 Adults / FJD $2.10 Children',
+    admission: 'USD $2 Adults / USD $1 Children',
     contact: {
       address: 'Prince Charles Park, Nadi'
     }
@@ -871,7 +871,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     culturalSignificance: 'Living repository of iTaukei architectural knowledge and communal sharing (solesolevaki). Recognized by the Fiji Museum and international historians as a Pacific cultural treasure.',
     chiefProtocol: 'Head of village is the Turaga ni Yavusa (Chief). Every visitor must first be presented to the village hall by a designated local guide.',
     sevusevuGuide: {
-      yaqonaRequirement: 'Bundle of dry Waka (kava root), minimum 0.5kg to 1kg purchased from the Ba or Nadi market (approx FJD $30 - $50).',
+      yaqonaRequirement: 'Bundle of dry Waka (kava root), minimum 0.5kg to 1kg purchased from the Ba or Nadi market (approx USD $14 - $23).',
       presentationSteps: [
         'Arrive accompanied by your village guide or host.',
         'Enter the chief\'s bure or community hall quietly, removing footwear outside.',
@@ -889,7 +889,7 @@ export const VILLAGES_DIRECTORY: VillageItem[] = [
     },
     visitorGuidelines: [
       'Advance notice recommended via Nadi tour desk or village liaison.',
-      'Entry contribution fee: FJD $37 per person (goes towards village water supply, school funds, and bure maintenance).',
+      'Entry contribution fee: USD $17 per person (goes towards village water supply, school funds, and bure maintenance).',
       'Sunday is sacred: Church services are held in the morning; quiet reverence is observed throughout the day.'
     ],
     experiences: [

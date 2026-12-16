@@ -39,7 +39,7 @@ export const VillageDirectoryView: React.FC<VillageDirectoryViewProps> = ({
     {
       step: 1,
       title: 'Obtain the Waka (Kava Root)',
-      action: 'Purchase a bundle of dried waka root (0.5kg – 1kg) at the local town market (approx FJD $30–$50). Wrap it neatly in brown paper with natural ribbon.',
+      action: 'Purchase a bundle of dried waka root (0.5kg – 1kg) at the local town market (approx USD $14–$23). Wrap it neatly in brown paper with natural ribbon.',
       tip: 'Never arrive in an iTaukei village without yaqona. It represents your respectful request to enter the community\'s ancestral land.'
     },
     {

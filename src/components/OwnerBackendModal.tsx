@@ -221,7 +221,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
     accountNumber: '',
     bsbOrBranchCode: '',
     swiftCode: '',
-    settlementCurrency: 'FJD',
+    settlementCurrency: 'USD',
     payoutFrequency: 'Instant Automated Direct Deposit'
   });
 
@@ -420,7 +420,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
       accountNumber: '',
       bsbOrBranchCode: '',
       swiftCode: '',
-      settlementCurrency: 'FJD',
+      settlementCurrency: 'USD',
       payoutFrequency: 'Instant Automated Direct Deposit'
     });
     setLedger([]);
@@ -451,7 +451,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
             accountNumber: data.bankAccount.accountNumber,
             bsbOrBranchCode: data.bankAccount.bsbOrBranchCode,
             swiftCode: data.bankAccount.swiftCode,
-            settlementCurrency: data.bankAccount.settlementCurrency || 'FJD',
+            settlementCurrency: data.bankAccount.settlementCurrency || 'USD',
             payoutFrequency: data.bankAccount.payoutFrequency || 'Instant Automated Direct Deposit'
           });
         }
@@ -568,7 +568,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
       const data = await readJsonSafe(res);
       if (res.ok && data.success) {
         await fetchBackendData(sessionToken);
-        setSaveSuccessMessage(`BSP Sync Verified: ${data.bankName} (${data.maskedAccount}, SWIFT ${data.swiftCode}) · ${data.ledgerEntriesCount} bookings synced (FJD $${Number(data.ledgerCutTotalFjd).toLocaleString()}).`);
+        setSaveSuccessMessage(`BSP Sync Verified: ${data.bankName} (${data.maskedAccount}, SWIFT ${data.swiftCode}) · ${data.ledgerEntriesCount} bookings synced (USD $${Number(data.ledgerCutTotalFjd).toLocaleString()}).`);
         setTimeout(() => setSaveSuccessMessage(null), 6000);
       } else {
         setSaveErrorMessage(data.error || 'Failed to verify BSP sync.');
@@ -874,7 +874,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
 
       if (res.ok) {
         await fetchBackendData(sessionToken);
-        setSaveSuccessMessage('Booking processed: FJD $120 (10%) deposited to bank + Dual emails dispatched!');
+        setSaveSuccessMessage('Booking processed: USD $120 (10%) deposited to bank + Dual emails dispatched!');
         setTimeout(() => setSaveSuccessMessage(null), 6000);
       }
     } catch {
@@ -1197,7 +1197,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                   10% Platform Revenue
                 </span>
                 <div className="font-heading font-extrabold text-lg sm:text-2xl text-emerald-300 mt-1 tabular-nums font-mono">
-                  FJD ${(totalOwnerPayout || bankAccount?.totalPayoutsReceivedFjd || 0).toLocaleString()}
+                  USD ${(totalOwnerPayout || bankAccount?.totalPayoutsReceivedFjd || 0).toLocaleString()}
                 </div>
                 <span className="text-[10px] text-slate-400 mt-0.5 block flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3 text-emerald-400" />
@@ -1211,7 +1211,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                   Gross Volume (100%)
                 </span>
                 <div className="font-heading font-extrabold text-lg sm:text-2xl text-white mt-1 tabular-nums font-mono">
-                  FJD ${totalGrossVolume.toLocaleString()}
+                  USD ${totalGrossVolume.toLocaleString()}
                 </div>
                 <span className="text-[10px] text-slate-500 mt-0.5 block">
                   Across all tourist bookings
@@ -1224,7 +1224,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                   Operator Share (90%)
                 </span>
                 <div className="font-heading font-extrabold text-lg sm:text-2xl text-slate-200 mt-1 tabular-nums font-mono">
-                  FJD ${totalOperatorPayout.toLocaleString()}
+                  USD ${totalOperatorPayout.toLocaleString()}
                 </div>
                 <span className="text-[10px] text-slate-500 mt-0.5 block">
                   To resorts, boats & guides
@@ -1483,9 +1483,9 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                           }`} />
                           <span className="truncate">
                             {gatewayStatus.stripeMode === 'live'
-                              ? 'Live Mode Active (FJD)'
+                              ? 'Live Mode Active (USD)'
                               : gatewayStatus.stripeMode === 'test'
-                                ? 'Test Mode Active (FJD)'
+                                ? 'Test Mode Active (USD)'
                                 : 'Optional (Not Connected)'}
                           </span>
                         </div>
@@ -1863,9 +1863,9 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                           onChange={(e) => setFormData({ ...formData, settlementCurrency: e.target.value })}
                           className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500 font-semibold"
                         >
-                          <option value="FJD">FJD - Fijian Dollar (Local Settlement)</option>
+                          <option value="USD">USD - United States Dollar (Primary Settlement)</option>
+                          <option value="FJD">FJD - Fijian Dollar</option>
                           <option value="AUD">AUD - Australian Dollar</option>
-                          <option value="USD">USD - United States Dollar</option>
                           <option value="NZD">NZD - New Zealand Dollar</option>
                           <option value="EUR">EUR - Euro</option>
                         </select>
@@ -2051,7 +2051,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                               )}
 
                               <div className="text-xs text-slate-400">
-                                Due Today: <strong className="font-mono text-emerald-400">FJD ${item.amountDueTodayFjd.toLocaleString()}</strong> (Total Booking: FJD ${item.totalPriceFjd.toLocaleString()})
+                                Due Today: <strong className="font-mono text-emerald-400">USD ${item.amountDueTodayFjd.toLocaleString()}</strong> (Total Booking: USD ${item.totalPriceFjd.toLocaleString()})
                               </div>
                             </div>
 
@@ -2105,7 +2105,7 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                     <button
                       onClick={() => {
                         const csvContent = "data:text/csv;charset=utf-8," + 
-                          ["Date,BookingRef,Customer,Experience,GrossFJD,Owner10CutFJD,Operator90FJD,BankTarget,Status"]
+                          ["Date,BookingRef,Customer,Experience,GrossUSD,Owner10CutUSD,Operator90USD,BankTarget,Status"]
                           .concat(ledger.map(e => `"${new Date(e.transferDate).toLocaleDateString()}","${e.bookingRef}","${e.customerName}","${e.listingName}",${e.grossBookingFjd},${e.owner10PercentCutFjd ?? e.owner15PercentCutFjd ?? e.owner25PercentCutFjd ?? 0},${e.operatorShareFjd},"${e.bankAccountTarget}","${e.status}"`))
                           .join("\n");
                         const encodedUri = encodeURI(csvContent);
@@ -2159,13 +2159,13 @@ export const OwnerBackendModal: React.FC<OwnerBackendModalProps> = ({ isOpen, on
                                   <span className="text-[11px] text-slate-400">{item.customerName}</span>
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono font-bold text-slate-200">
-                                  FJD ${item.grossBookingFjd.toLocaleString()}
+                                  USD ${item.grossBookingFjd.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono font-extrabold text-emerald-400 text-sm bg-emerald-950/20">
-                                  +FJD ${(item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? item.owner25PercentCutFjd ?? 0).toLocaleString()}
+                                  +USD ${(item.owner10PercentCutFjd ?? item.owner15PercentCutFjd ?? item.owner25PercentCutFjd ?? 0).toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3 text-right font-mono text-slate-400">
-                                  FJD ${item.operatorShareFjd.toLocaleString()}
+                                  USD ${item.operatorShareFjd.toLocaleString()}
                                 </td>
                                 <td className="px-4 py-3 font-mono text-[11px] text-teal-300">
                                   <div className="flex items-center gap-1">

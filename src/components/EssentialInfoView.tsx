@@ -24,18 +24,18 @@ export const EssentialInfoView: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('currency');
   
   // Currency Calculator State
-  const [fjdAmount, setFjdAmount] = useState<number>(100);
-  const [targetCurrency, setTargetCurrency] = useState<string>('USD');
+  const [usdAmount, setUsdAmount] = useState<number>(100);
+  const [targetCurrency, setTargetCurrency] = useState<string>('FJD');
 
   // Currency Exchange Rates (approximate benchmark)
   const exchangeRates: Record<string, { rate: number; symbol: string; name: string }> = {
-    USD: { rate: 0.44, symbol: '$', name: 'US Dollar' },
-    AUD: { rate: 0.68, symbol: 'A$', name: 'Australian Dollar' },
-    NZD: { rate: 0.74, symbol: 'NZ$', name: 'New Zealand Dollar' },
-    EUR: { rate: 0.41, symbol: '€', name: 'Euro' },
-    GBP: { rate: 0.35, symbol: '£', name: 'British Pound' },
-    CAD: { rate: 0.61, symbol: 'C$', name: 'Canadian Dollar' },
-    JPY: { rate: 68.5, symbol: '¥', name: 'Japanese Yen' },
+    FJD: { rate: 2.22, symbol: 'FJ$', name: 'Fijian Dollar' },
+    AUD: { rate: 1.52, symbol: 'A$', name: 'Australian Dollar' },
+    NZD: { rate: 1.67, symbol: 'NZ$', name: 'New Zealand Dollar' },
+    EUR: { rate: 0.92, symbol: '€', name: 'Euro' },
+    GBP: { rate: 0.79, symbol: '£', name: 'British Pound' },
+    CAD: { rate: 1.37, symbol: 'C$', name: 'Canadian Dollar' },
+    JPY: { rate: 154.0, symbol: '¥', name: 'Japanese Yen' },
   };
 
   // Fijian Phrasebook State
@@ -162,26 +162,26 @@ export const EssentialInfoView: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-heading font-extrabold text-xl text-slate-900">
-                  Fijian Dollar (FJD) Converter
+                  US Dollar (USD) Converter
                 </h3>
-                <p className="text-xs text-slate-500">Official currency of Fiji. 1 FJD = 100 Cents.</p>
+                <p className="text-xs text-slate-500">All fijihaps.com bookings and contributions are priced in USD. Local Fiji cash is FJD.</p>
               </div>
             </div>
 
             {/* Converter Box */}
             <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                {/* FJD Input */}
+                {/* USD Input */}
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Amount in Fijian Dollars (FJD)
+                    Amount in US Dollars (USD)
                   </label>
                   <div className="relative">
-                    <span className="absolute left-3 top-2.5 font-bold text-slate-400 text-sm">FJD $</span>
+                    <span className="absolute left-3 top-2.5 font-bold text-slate-400 text-sm">USD $</span>
                     <input
                       type="number"
-                      value={fjdAmount || ''}
-                      onChange={(e) => setFjdAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                      value={usdAmount || ''}
+                      onChange={(e) => setUsdAmount(Math.max(0, parseFloat(e.target.value) || 0))}
                       className="w-full bg-white pl-16 pr-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-base focus:outline-none focus:border-teal-500 tabular-nums"
                     />
                   </div>
@@ -212,14 +212,14 @@ export const EssentialInfoView: React.FC = () => {
                   <span className="text-xs font-medium text-emerald-800">Equivalent Value:</span>
                   <div className="font-heading font-extrabold text-2xl sm:text-3xl text-emerald-900 tabular-nums">
                     {exchangeRates[targetCurrency].symbol}
-                    {(fjdAmount * exchangeRates[targetCurrency].rate).toFixed(2)}{' '}
+                    {(usdAmount * exchangeRates[targetCurrency].rate).toFixed(2)}{' '}
                     <span className="text-sm font-semibold text-emerald-700">{targetCurrency}</span>
                   </div>
                 </div>
                 <div className="text-right text-xs text-emerald-700">
                   <span>Indicative Rate</span>
                   <div className="font-mono text-[11px] text-emerald-800 mt-0.5">
-                    1 FJD ≈ {exchangeRates[targetCurrency].rate} {targetCurrency}
+                    1 USD ≈ {exchangeRates[targetCurrency].rate} {targetCurrency}
                   </div>
                 </div>
               </div>
@@ -230,7 +230,7 @@ export const EssentialInfoView: React.FC = () => {
                 {[20, 50, 100, 250, 500].map(amt => (
                   <button
                     key={amt}
-                    onClick={() => setFjdAmount(amt)}
+                    onClick={() => setUsdAmount(amt)}
                     className="px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-slate-200 hover:border-teal-500 hover:text-teal-700 transition-colors"
                   >
                     ${amt}

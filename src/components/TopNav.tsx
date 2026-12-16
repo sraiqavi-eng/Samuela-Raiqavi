@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarCheck, Coins, Search } from 'lucide-react';
+import { CalendarCheck, Coins, Heart, Search } from 'lucide-react';
 import { MainTab } from '../types';
 import { BrandLogo } from './BrandLogo';
 
@@ -9,6 +9,7 @@ interface TopNavProps {
   savedCount: number;
   onOpenSearch: () => void;
   onOpenCurrency: () => void;
+  onOpenDonate: () => void;
   onOpenGoogleWorkspace: () => void;
 }
 
@@ -17,11 +18,12 @@ export const TopNav: React.FC<TopNavProps> = ({
   savedCount,
   onOpenSearch,
   onOpenCurrency,
+  onOpenDonate,
   onOpenGoogleWorkspace
 }) => {
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-[0_1px_12px_-4px_rgba(11,100,119,0.08)]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2">
         
         {/* Brand Zone */}
         <button
@@ -51,10 +53,21 @@ export const TopNav: React.FC<TopNavProps> = ({
             type="button"
             onClick={onOpenCurrency}
             className="flex items-center gap-1.5 px-2 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold text-[#0A5D6F] bg-[#E6FAF8] hover:bg-[#CCF4EF] rounded-lg transition-colors border border-[#02B9A7]/25 whitespace-nowrap shrink-0 cursor-pointer"
-            title="Fijian Dollar Currency Converter"
+            title="US Dollar Currency Converter"
           >
             <Coins className="w-4 h-4 text-[#02B9A7]" />
-            <span className="tabular-nums">FJD</span>
+            <span className="hidden min-[400px]:inline tabular-nums">USD</span>
+          </button>
+
+          {/* Donate Now Trigger Button */}
+          <button
+            type="button"
+            onClick={onOpenDonate}
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 text-[11px] sm:text-sm font-semibold text-[#051E26] bg-[#E6FAF8] hover:bg-[#CCF4EF] rounded-lg transition-colors border border-[#02B9A7]/35 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#05758C]"
+            title="Donate Now"
+          >
+            <Heart className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0A5D6F] fill-[#02B9A7]/25 shrink-0" />
+            <span>Donate Now</span>
           </button>
 
           {/* Google Workspace Integration Button */}
@@ -77,7 +90,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <button
             type="button"
             onClick={() => onTabChange('itinerary')}
-            className="relative flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold text-white bg-fiji-gradient bg-fiji-gradient-hover rounded-lg shadow-sm shadow-[#0A5D6F]/20 transition-all whitespace-nowrap shrink-0 cursor-pointer"
+            className="relative flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold text-white bg-fiji-gradient bg-fiji-gradient-hover rounded-lg shadow-sm shadow-[#0A5D6F]/20 transition-all whitespace-nowrap shrink-0 cursor-pointer"
           >
             <CalendarCheck className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">My Trip</span>

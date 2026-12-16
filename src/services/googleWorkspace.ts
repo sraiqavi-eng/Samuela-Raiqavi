@@ -66,7 +66,7 @@ export async function addBookingToCalendar(
 
   const eventPayload = {
     summary: `🌴 Fiji: ${booking.listingName} (${booking.subType})`,
-    description: `Official FIJI HAPS Reservation\nVoucher Code: ${booking.voucherCode}\nPackage: ${booking.optionSelected}\nGuests: ${booking.guests.adults} Adults, ${booking.guests.children} Children\nTotal Price: FJD $${booking.totalPriceFjd.toLocaleString()}\nStatus: Confirmed & Guaranteed\nLocation: ${booking.locationName}\nGuest: ${booking.guestInfo.fullName} (${booking.guestInfo.phone})`,
+    description: `Official FIJI HAPS Reservation\nVoucher Code: ${booking.voucherCode}\nPackage: ${booking.optionSelected}\nGuests: ${booking.guests.adults} Adults, ${booking.guests.children} Children\nTotal Price: USD $${booking.totalPriceFjd.toLocaleString()}\nStatus: Confirmed & Guaranteed\nLocation: ${booking.locationName}\nGuest: ${booking.guestInfo.fullName} (${booking.guestInfo.phone})`,
     location: `${booking.listingName}, ${booking.locationName}, Fiji`,
     start: {
       dateTime: startDateTime,
@@ -176,7 +176,7 @@ export async function createFijiTripSpreadsheet(
 
   // 2. Populate Header and Initial Bookings Data
   const rows = [
-    ['Voucher Code', 'Experience / Hotel', 'Category', 'Location', 'Dates / Duration', 'Package Selected', 'Adults', 'Children', 'Total Price (FJD)', 'Lead Guest', 'Booking Status'],
+    ['Voucher Code', 'Experience / Hotel', 'Category', 'Location', 'Dates / Duration', 'Package Selected', 'Adults', 'Children', 'Total Price (USD)', 'Lead Guest', 'Booking Status'],
     ...bookings.map(b => [
       b.voucherCode,
       b.listingName,
@@ -203,12 +203,12 @@ export async function createFijiTripSpreadsheet(
 
   // Populate Fiji Budget & Expenses template
   const budgetRows = [
-    ['Expense Item', 'Category', 'Target Budget (FJD)', 'Actual Spent (FJD)', 'Payment Method', 'Notes'],
-    ['Resort Accommodation (Total)', 'Accommodation', 7900, 7560, 'FIJI HAPS In-App', 'Likuliku Lagoon Resort Bure'],
-    ['Island Hopping & Diving Charters', 'Activities', 1500, 1200, 'FIJI HAPS In-App', 'Cloud 9 + Manta Ray Snorkel'],
-    ['Fiji Village Sevusevu Gift (Kava Waka)', 'Cultural', 150, 100, 'Cash (FJD)', 'Half-kilo dried waka roots for Chief'],
-    ['Local Dining & Fresh Seafood', 'Dining', 900, 650, 'Card / Cash', 'Kokoda, grilled mahi-mahi, lovo feast'],
-    ['Taxis & Local Buses (eTicketing)', 'Transport', 250, 180, 'Cash / Vodafone card', 'Coral Coast shuttle & Nadi taxis']
+    ['Expense Item', 'Category', 'Target Budget (USD)', 'Actual Spent (USD)', 'Payment Method', 'Notes'],
+    ['Resort Accommodation (Total)', 'Accommodation', 3555, 3404, 'FIJI HAPS In-App', 'Likuliku Lagoon Resort Bure'],
+    ['Island Hopping & Diving Charters', 'Activities', 675, 540, 'FIJI HAPS In-App', 'Cloud 9 + Manta Ray Snorkel'],
+    ['Fiji Village Sevusevu Gift (Kava Waka)', 'Cultural', 68, 45, 'Cash', 'Half-kilo dried waka roots for Chief'],
+    ['Local Dining & Fresh Seafood', 'Dining', 405, 293, 'Card / Cash', 'Kokoda, grilled mahi-mahi, lovo feast'],
+    ['Taxis & Local Buses (eTicketing)', 'Transport', 113, 81, 'Cash / Vodafone card', 'Coral Coast shuttle & Nadi taxis']
   ];
 
   await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values/'Fiji Budget & Expenses'!A1:append?valueInputOption=USER_ENTERED`, {
@@ -306,8 +306,8 @@ EXPERIENCE DETAILS:
 - Guests             : ${booking.guests.adults} Adults, ${booking.guests.children} Children
 
 FINANCIAL SUMMARY:
-- Total Amount       : FJD $${booking.totalPriceFjd.toLocaleString()}
-- Payment Method     : ${booking.paymentMethod === 'pay_on_arrival' ? 'Pay upon Check-in in Fiji' : booking.paymentMethod === 'deposit_online_balance_arrival' ? `30% Deposit Paid Online (FJD $${booking.depositAmountFjd.toLocaleString()}) · Balance Due on Arrival: FJD $${booking.balanceDueFjd.toLocaleString()}` : 'Paid & Guaranteed in Full via FIJI HAPS'}
+- Total Amount       : USD $${booking.totalPriceFjd.toLocaleString()}
+- Payment Method     : ${booking.paymentMethod === 'pay_on_arrival' ? 'Pay upon Check-in in Fiji' : booking.paymentMethod === 'deposit_online_balance_arrival' ? `30% Deposit Paid Online (USD $${booking.depositAmountFjd.toLocaleString()}) · Balance Due on Arrival: USD $${booking.balanceDueFjd.toLocaleString()}` : 'Paid & Guaranteed in Full via FIJI HAPS'}
 
 LEAD GUEST DETAILS:
 - Full Name          : ${booking.guestInfo.fullName}

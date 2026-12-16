@@ -73,7 +73,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     remittanceRecipientName: string;
     remittancePhone: string | null;
     remittanceInstructions: string | null;
-    fjdToUsdRate: number;
+    usdToFjdRate: number;
   }>({
     loaded: false,
     stripeConfigured: false,
@@ -93,7 +93,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     remittanceRecipientName: 'FIJI HAPS',
     remittancePhone: null,
     remittanceInstructions: null,
-    fjdToUsdRate: 0.45,
+    usdToFjdRate: 2.22,
   });
 
   // Form State
@@ -209,7 +209,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           remittanceRecipientName: data.remittanceRecipientName || 'FIJI HAPS',
           remittancePhone: data.remittancePhone || null,
           remittanceInstructions: data.remittanceInstructions || null,
-          fjdToUsdRate: typeof data.fjdToUsdRate === 'number' ? data.fjdToUsdRate : 0.45,
+          usdToFjdRate: typeof data.usdToFjdRate === 'number' ? data.usdToFjdRate : 2.22,
         });
       })
       .catch(() => {
@@ -232,7 +232,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           remittanceRecipientName: 'FIJI HAPS',
           remittancePhone: null,
           remittanceInstructions: null,
-          fjdToUsdRate: 0.45,
+          usdToFjdRate: 2.22,
         });
       });
   }, [isOpen]);
@@ -307,9 +307,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const deposit30Fjd = Math.round(totalPriceFjd * 0.30);
   const amountDueTodayFjd = pricing.amountDueTodayFjd;
   const balanceDueFjd = pricing.balanceDueFjd;
-  const amountDueTodayUsd =
+  const amountDueTodayUsd = amountDueTodayFjd;
+  const estimatedFjdToday =
     amountDueTodayFjd > 0
-      ? Math.max(1, Math.round(amountDueTodayFjd * (gatewayConfig.fjdToUsdRate || 0.45) * 100) / 100)
+      ? Math.max(1, Math.round(amountDueTodayFjd * (gatewayConfig.usdToFjdRate || 2.22)))
       : 0;
 
   const displayListingName = item?.name || confirmedBooking?.listingName || 'Fiji Reservation';
@@ -1035,7 +1036,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         </div>
                         <div className="text-right shrink-0">
                           <div className="font-heading font-extrabold text-sm sm:text-base text-teal-800 tabular-nums">
-                            {opt.pricePerUnit === 0 ? 'Free' : `FJD $${opt.pricePerUnit.toLocaleString()}`}
+                            {opt.pricePerUnit === 0 ? 'Free' : `USD $${opt.pricePerUnit.toLocaleString()}`}
                           </div>
                           <span className="text-[10px] text-slate-400">
                             {opt.pricePerUnit === 0 ? '' : item.category === 'accommodation' ? '/ night' : '/ person'}
@@ -1160,7 +1161,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div>
                   <span className="text-xs font-semibold text-emerald-800">Total Price:</span>
                   <div className="font-heading font-extrabold text-2xl text-emerald-950 font-mono">
-                    FJD ${totalPriceFjd.toLocaleString()}
+                    USD ${totalPriceFjd.toLocaleString()}
                   </div>
                   <span className="text-[11px] text-emerald-700">
                     Includes all Fiji Tourism VAT & taxes · Best rate guaranteed
@@ -1386,11 +1387,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           Pay in Full Now (100%)
                         </span>
                         <span className="text-xs font-mono font-extrabold text-teal-800 bg-teal-100 px-2.5 py-0.5 rounded shrink-0">
-                          FJD ${totalPriceFjd.toLocaleString()} today
+                          USD ${totalPriceFjd.toLocaleString()} today
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Settle the full reservation today with FJD $0 due on arrival.
+                        Settle the full reservation today with USD $0 due on arrival.
                       </p>
                     </div>
                   </div>
@@ -1421,11 +1422,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           Pay 30% Deposit Now
                         </span>
                         <span className="text-xs font-mono font-extrabold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded shrink-0">
-                          FJD ${deposit30Fjd.toLocaleString()} today
+                          USD ${deposit30Fjd.toLocaleString()} today
                         </span>
                       </div>
                       <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                        Lock in your reservation today with 30% upfront and pay the remaining 70% balance (FJD ${(totalPriceFjd - deposit30Fjd).toLocaleString()}) directly upon arrival in Fiji.
+                        Lock in your reservation today with 30% upfront and pay the remaining 70% balance (USD ${(totalPriceFjd - deposit30Fjd).toLocaleString()}) directly upon arrival in Fiji.
                       </p>
                       <span className="inline-block mt-1.5 text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">
                         Balance paid at check-in in Fiji
@@ -1463,7 +1464,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {paymentChannel === 'mpaisa' && <CheckCircle2 className="w-4 h-4 text-rose-600 shrink-0" />}
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1">
-                        Instant Fiji transfer via App or *181# (FJD)
+                        Instant Fiji transfer via App or *181# (USD · ~FJD ${estimatedFjdToday.toLocaleString()})
                       </p>
                     </button>
 
@@ -1539,7 +1540,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {paymentChannel === 'stripe' && <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0" />}
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1">
-                        Visa, MasterCard, Apple Pay (FJD)
+                        Visa, MasterCard, Apple Pay (USD)
                       </p>
                     </button>
 
@@ -1565,7 +1566,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         {paymentChannel === 'remittance' && <CheckCircle2 className="w-4 h-4 text-amber-600 shrink-0" />}
                       </div>
                       <p className="text-[11px] text-slate-600 mt-1">
-                        Send from AU, NZ, US, UK, or Canada straight to our Fiji M-PAiSA wallet (FJD ${amountDueTodayFjd.toLocaleString()} · ~USD ${amountDueTodayUsd.toFixed(2)})
+                        Send from AU, NZ, US, UK, or Canada straight to our Fiji M-PAiSA wallet (USD ${amountDueTodayUsd.toFixed(2)} · ~FJD ${estimatedFjdToday.toLocaleString()})
                       </p>
                     </button>
                   </div>
@@ -1578,7 +1579,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 font-bold text-slate-900">
                       <Smartphone className="w-4 h-4 text-rose-600" />
-                      <span>Vodafone Fiji M-PAiSA Transfer (FJD)</span>
+                      <span>Vodafone Fiji M-PAiSA Transfer (USD)</span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -1589,7 +1590,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {!mpaisaStepData ? (
                     <>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Click below to generate your FIJI HAPS booking reference and see the M-PAiSA transfer number/till for sending <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> from your M-PAiSA app or <code>*181#</code>.
+                        Click below to generate your FIJI HAPS booking reference and see the M-PAiSA transfer number/till for sending <strong>USD ${amountDueTodayFjd.toLocaleString()}</strong> (~<strong>FJD ${estimatedFjdToday.toLocaleString()}</strong>) from your M-PAiSA app or <code>*181#</code>.
                       </p>
                       {gatewayConfig.loaded && !gatewayConfig.mpaisaEnabled && (
                         <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
@@ -1631,7 +1632,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount & Reference</span>
                             <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
-                              FJD ${mpaisaStepData.amountDueTodayFjd.toLocaleString()}
+                              USD ${mpaisaStepData.amountDueTodayFjd.toLocaleString()}
+                              <span className="text-[11px] text-slate-500 font-normal ml-1">
+                                (~FJD ${Math.max(1, Math.round(mpaisaStepData.amountDueTodayFjd * (gatewayConfig.usdToFjdRate || 2.22))).toLocaleString()})
+                              </span>
                             </span>
                             <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {mpaisaStepData.bookingRef}</span>
                           </div>
@@ -1680,7 +1684,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 font-bold text-slate-900">
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded bg-sky-600 text-white font-black text-[11px] italic">P</span>
-                      <span>PayPal International Checkout (USD Equivalent)</span>
+                      <span>PayPal International Checkout (USD)</span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] font-semibold text-sky-700">
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -1691,7 +1695,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {!paypalStepData ? (
                     <>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        PayPal settles in USD: <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> converts to <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> today.{' '}
+                        PayPal settles in USD: <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> due today.{' '}
                         {gatewayConfig.paypalApiConfigured
                           ? 'Click below to launch PayPal Checkout and receive an instant confirmed e-ticket upon approval.'
                           : 'Click below to generate your FIJI HAPS booking reference and PayPal payment link.'}
@@ -1739,9 +1743,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount &amp; Note Ref</span>
                             <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
                               USD ${paypalStepData.amountDueTodayUsd.toFixed(2)}
-                              <span className="text-[11px] text-slate-500 font-normal ml-1">
-                                (FJD ${paypalStepData.amountDueTodayFjd.toLocaleString()})
-                              </span>
                             </span>
                             <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {paypalStepData.bookingRef}</span>
                           </div>
@@ -1802,7 +1803,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 font-bold text-slate-900">
                       <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-black text-[11px]">P</span>
-                      <span>Payoneer Global Checkout (USD Equivalent)</span>
+                      <span>Payoneer Global Checkout (USD)</span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] font-semibold text-orange-700">
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -1813,7 +1814,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {!payoneerStepData ? (
                     <>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Payoneer settles in USD: <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> converts to <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> today. Click below to generate your FIJI HAPS booking reference and see the owner&apos;s Payoneer payment instructions.
+                        Payoneer settles in USD: <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> due today. Click below to generate your FIJI HAPS booking reference and see the owner&apos;s Payoneer payment instructions.
                       </p>
                       {gatewayConfig.loaded && !gatewayConfig.payoneerEnabled && (
                         <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
@@ -1857,9 +1858,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Amount &amp; Note Ref</span>
                             <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
                               USD ${payoneerStepData.amountDueTodayUsd.toFixed(2)}
-                              <span className="text-[11px] text-slate-500 font-normal ml-1">
-                                (FJD ${payoneerStepData.amountDueTodayFjd.toLocaleString()})
-                              </span>
                             </span>
                             <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {payoneerStepData.bookingRef}</span>
                           </div>
@@ -1959,7 +1957,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   {!remittanceStepData ? (
                     <>
                       <p className="text-xs text-slate-600 leading-relaxed">
-                        Send <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> (~<strong>USD ${amountDueTodayUsd.toFixed(2)}</strong>) from overseas using <strong>{remittanceProvider}</strong> directly to our Fiji <strong>Vodafone M-PAiSA</strong> mobile wallet. Click below to generate your booking reference and recipient details.
+                        Send <strong>USD ${amountDueTodayUsd.toFixed(2)}</strong> (~<strong>FJD ${estimatedFjdToday.toLocaleString()}</strong>) from overseas using <strong>{remittanceProvider}</strong> directly to our Fiji <strong>Vodafone M-PAiSA</strong> mobile wallet. Click below to generate your booking reference and recipient details.
                       </p>
                       {gatewayConfig.loaded && !gatewayConfig.remittanceEnabled && (
                         <div className="bg-amber-50 border border-amber-200 text-amber-900 p-3 rounded-xl text-xs flex items-start gap-2">
@@ -2004,9 +2002,9 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
                             <span className="text-[10px] text-slate-500 block uppercase font-bold">Exact Payout &amp; Booking Ref</span>
                             <span className="font-mono font-extrabold text-sm text-emerald-700 block mt-0.5">
-                              FJD ${remittanceStepData.amountDueTodayFjd.toLocaleString()}
+                              USD ${remittanceStepData.amountDueTodayUsd.toFixed(2)}
                               <span className="text-[11px] text-slate-500 font-normal ml-1">
-                                (~USD ${remittanceStepData.amountDueTodayUsd.toFixed(2)})
+                                (~FJD ${Math.max(1, Math.round(remittanceStepData.amountDueTodayFjd * (gatewayConfig.usdToFjdRate || 2.22))).toLocaleString()})
                               </span>
                             </span>
                             <span className="text-[10px] font-mono text-slate-600 block mt-0.5">Ref: {remittanceStepData.bookingRef}</span>
@@ -2032,7 +2030,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           className="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-colors shadow-sm"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                          <span>Open {remittanceProvider} to Send FJD ${remittanceStepData.amountDueTodayFjd.toLocaleString()}</span>
+                          <span>Open {remittanceProvider} to Send USD ${remittanceStepData.amountDueTodayUsd.toFixed(2)}</span>
                         </a>
                       </div>
 
@@ -2078,7 +2076,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2 font-bold text-slate-800">
                       <CreditCard className="w-4 h-4 text-teal-600" />
-                      <span>Stripe Hosted Checkout (FJD)</span>
+                      <span>Stripe Hosted Checkout (USD)</span>
                     </div>
                     <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
                       <ShieldCheck className="w-3.5 h-3.5" />
@@ -2087,7 +2085,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
 
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    You will be redirected to Stripe&apos;s secure checkout page to pay <strong>FJD ${amountDueTodayFjd.toLocaleString()}</strong> by Visa, MasterCard, Amex, Apple Pay, or Google Pay. Your card details never touch FIJI HAPS servers.
+                    You will be redirected to Stripe&apos;s secure checkout page to pay <strong>USD ${amountDueTodayFjd.toLocaleString()}</strong> by Visa, MasterCard, Amex, Apple Pay, or Google Pay. Your card details never touch FIJI HAPS servers.
                   </p>
 
                   {gatewayConfig.loaded && !gatewayConfig.stripeConfigured && (
@@ -2125,7 +2123,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 <div className="pt-2 border-t border-slate-200 flex justify-between items-center text-xs">
                   <span className="font-semibold text-slate-600">Total Booking Price:</span>
                   <span className="font-bold text-slate-900 font-mono">
-                    FJD ${totalPriceFjd.toLocaleString()}
+                    USD ${totalPriceFjd.toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-sm">
@@ -2133,13 +2131,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     {paymentMethod === 'deposit_online_balance_arrival' ? '30% Deposit Due Today:' : 'Due Today (Full Payment):'}
                   </span>
                   <span className="font-heading font-extrabold text-teal-800 text-base font-mono">
-                    FJD ${amountDueTodayFjd.toLocaleString()}
+                    USD ${amountDueTodayFjd.toLocaleString()}
                   </span>
                 </div>
                 {balanceDueFjd > 0 && (
                   <div className="flex justify-between items-center text-xs text-amber-800 font-semibold">
                     <span>Balance Due on Arrival in Fiji (70%):</span>
-                    <span className="font-mono">FJD ${balanceDueFjd.toLocaleString()}</span>
+                    <span className="font-mono">USD ${balanceDueFjd.toLocaleString()}</span>
                   </div>
                 )}
               </div>
@@ -2163,7 +2161,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     className="inline-flex items-center justify-center gap-2 px-5 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-md transition-colors"
                   >
                     <ExternalLink className="w-4 h-4" />
-                    <span>Continue to Stripe Checkout (FJD ${amountDueTodayFjd.toLocaleString()})</span>
+                    <span>Continue to Stripe Checkout (USD ${amountDueTodayFjd.toLocaleString()})</span>
                   </a>
                 </div>
               )}
@@ -2270,8 +2268,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           ? mpaisaStepData
                             ? 'Submit M-PAiSA Receipt for Verification'
                             : paymentMethod === 'deposit_online_balance_arrival'
-                              ? `Pay 30% Deposit via M-PAiSA (FJD $${amountDueTodayFjd.toLocaleString()})`
-                              : `Pay via M-PAiSA (FJD $${amountDueTodayFjd.toLocaleString()})`
+                              ? `Pay 30% Deposit via M-PAiSA (USD $${amountDueTodayFjd.toLocaleString()})`
+                              : `Pay via M-PAiSA (USD $${amountDueTodayFjd.toLocaleString()})`
                           : paymentChannel === 'paypal'
                             ? paypalStepData
                               ? 'Submit PayPal Transaction ID for Verification'
@@ -2287,10 +2285,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               : paymentChannel === 'remittance'
                                 ? remittanceStepData
                                   ? `Submit ${remittanceProvider} Reference for Verification`
-                                  : `Send via ${remittanceProvider} (FJD $${amountDueTodayFjd.toLocaleString()})`
+                                  : `Send via ${remittanceProvider} (USD $${amountDueTodayFjd.toLocaleString()})`
                                 : paymentMethod === 'deposit_online_balance_arrival'
-                                  ? `Pay 30% Deposit via Stripe (FJD $${amountDueTodayFjd.toLocaleString()})`
-                                  : `Pay Full Amount via Stripe (FJD $${amountDueTodayFjd.toLocaleString()})`}
+                                  ? `Pay 30% Deposit via Stripe (USD $${amountDueTodayFjd.toLocaleString()})`
+                                  : `Pay Full Amount via Stripe (USD $${amountDueTodayFjd.toLocaleString()})`}
                   </span>
                 </button>
               </div>
@@ -2415,10 +2413,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival' ? 'Total / Paid Today (30%)' : 'Total Amount'}
                     </span>
                     <span className="font-bold text-emerald-400 font-mono text-sm">
-                      FJD ${confirmedBooking.totalPriceFjd.toLocaleString()}
+                      USD ${confirmedBooking.totalPriceFjd.toLocaleString()}
                       {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival' && (
                         <span className="text-xs text-amber-300 block">
-                          {confirmedBooking.status === 'pending' ? 'Submitted:' : 'Paid:'} FJD ${confirmedBooking.depositAmountFjd.toLocaleString()} · Due: FJD ${confirmedBooking.balanceDueFjd.toLocaleString()}
+                          {confirmedBooking.status === 'pending' ? 'Submitted:' : 'Paid:'} USD ${confirmedBooking.depositAmountFjd.toLocaleString()} · Due: USD ${confirmedBooking.balanceDueFjd.toLocaleString()}
                         </span>
                       )}
                     </span>
@@ -2456,7 +2454,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   ) : (
                     <span className="text-[11px] font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800 px-2 py-1 rounded-md">
                       {confirmedBooking.paymentMethod === 'deposit_online_balance_arrival'
-                        ? `30% Deposit Paid · Bal FJD $${confirmedBooking.balanceDueFjd.toLocaleString()}`
+                        ? `30% Deposit Paid · Bal USD $${confirmedBooking.balanceDueFjd.toLocaleString()}`
                         : 'Paid in Full'}
                     </span>
                   )}
@@ -2471,7 +2469,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   onClick={() => {
                     if (navigator.clipboard) {
                       navigator.clipboard.writeText(
-                        `Fiji Haps Booking: ${confirmedBooking.voucherCode} at ${confirmedBooking.listingName} on ${confirmedBooking.startDate}. Total: FJD $${confirmedBooking.totalPriceFjd}`
+                        `Fiji Haps Booking: ${confirmedBooking.voucherCode} at ${confirmedBooking.listingName} on ${confirmedBooking.startDate}. Total: USD $${confirmedBooking.totalPriceFjd}`
                       );
                       setCopiedVoucher(true);
                       setTimeout(() => setCopiedVoucher(false), 3000);

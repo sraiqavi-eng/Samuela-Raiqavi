@@ -106,11 +106,11 @@ async function ensureSeededInternal() {
       accountNumber: '9283746102',
       bsbOrBranchCode: '067-001',
       swiftCode: 'BOSPFJFX',
-      settlementCurrency: 'FJD',
+      settlementCurrency: 'USD',
       payoutFrequency: 'Instant Automated Direct Deposit',
       status: 'active',
       takeRatePercentage: 10,
-      totalPayoutsReceivedFjd: 756,
+      totalPayoutsReceivedFjd: 340,
       lastTransferDate: new Date(),
     });
   } else if (existingBank[0].takeRatePercentage === 15) {
@@ -134,9 +134,9 @@ async function ensureSeededInternal() {
         optionSelected: 'Deluxe Beachfront Bure',
         startDate: '2026-10-14',
         endDate: '2026-10-18',
-        grossBookingFjd: 7560,
-        owner15PercentCutFjd: 756,
-        operatorShareFjd: 6804,
+        grossBookingFjd: 3404,
+        owner15PercentCutFjd: 340,
+        operatorShareFjd: 3064,
         status: 'deposited_to_owner_bank',
         bankAccountTarget: 'BSP Fiji (•••• 6102)',
         transferDate: new Date(),
@@ -156,7 +156,7 @@ async function ensureSeededInternal() {
           toEmail: 'sraiqavi@gmail.com',
           recipientName: 'FIJI HAPS Website Backend Admin',
           subject:
-            '🔔 [FIJI HAPS BACKEND ALERT] New Booking: Likuliku Lagoon Resort (Ref: FJ-HAPS-92841) - 10% Cut: FJD $756',
+            '🔔 [FIJI HAPS BACKEND ALERT] New Booking: Likuliku Lagoon Resort (Ref: FJ-HAPS-92841) - 10% Cut: USD $340',
           htmlBody: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #0f172a; color: #f8fafc; border-radius: 16px; overflow: hidden; border: 1px solid #334155;">
         <div style="background: linear-gradient(135deg, #059669, #0d9488); padding: 24px; text-align: center;">
@@ -166,27 +166,27 @@ async function ensureSeededInternal() {
         <div style="padding: 24px;">
           <div style="background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #10b981;">
             <h3 style="margin: 0 0 8px 0; color: #10b981; font-size: 14px; text-transform: uppercase;">Bank Deposit Routing (10% Cut)</h3>
-            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #34d399;">FJD $756.00</p>
+            <p style="margin: 0; font-size: 18px; font-weight: bold; color: #34d399;">USD $340.00</p>
             <p style="margin: 4px 0 0 0; font-size: 12px; color: #94a3b8;">Destination: Bank South Pacific (BSP) Fiji (•••• 6102)</p>
           </div>
           <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: #cbd5e1;">
             <tr><td style="padding: 6px 0; color: #94a3b8;">Booking Reference:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">FJ-HAPS-92841</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Experience:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">Likuliku Lagoon Resort</td></tr>
             <tr><td style="padding: 6px 0; color: #94a3b8;">Lead Guest:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">Alexander Wright</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Total Customer Gross:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">FJD $7,560.00</td></tr>
-            <tr><td style="padding: 6px 0; color: #94a3b8;">Operator Net Payout (90%):</td><td style="padding: 6px 0;">FJD $6,804.00</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Total Customer Gross:</td><td style="padding: 6px 0; font-weight: bold; color: #f8fafc;">USD $3,404.00</td></tr>
+            <tr><td style="padding: 6px 0; color: #94a3b8;">Operator Net Payout (90%):</td><td style="padding: 6px 0;">USD $3,064.00</td></tr>
           </table>
         </div>
       </div>
     `,
           plainText:
-            'FIJI HAPS BACKEND ALERT: New booking FJ-HAPS-92841 for Likuliku Lagoon Resort. Gross: FJD $7,560. 10% Platform Cut: FJD $756. Provider notified.',
+            'FIJI HAPS BACKEND ALERT: New booking FJ-HAPS-92841 for Likuliku Lagoon Resort. Gross: USD $3,404. 10% Platform Cut: USD $340. Provider notified.',
           sentAt: new Date(),
           status: 'delivered',
           listingName: 'Likuliku Lagoon Resort',
-          grossAmountFjd: 7560,
-          owner15PercentCutFjd: 756,
-          operatorShareFjd: 6804,
+          grossAmountFjd: 3404,
+          owner15PercentCutFjd: 340,
+          operatorShareFjd: 3064,
         },
         {
           externalId: 'EM-SAMPLE-01-PROVIDER',
@@ -211,12 +211,12 @@ async function ensureSeededInternal() {
       </div>
     `,
           plainText:
-            'NEW RESERVATION for Likuliku Lagoon Resort: Guest Alexander Wright, Voucher FJ-HAPS-92841, Dates: 2026-10-14 to 2026-10-18. Deluxe Beachfront Bure. Operator Share: FJD $6,804.',
+            'NEW RESERVATION for Likuliku Lagoon Resort: Guest Alexander Wright, Voucher FJ-HAPS-92841, Dates: 2026-10-14 to 2026-10-18. Deluxe Beachfront Bure. Operator Share: USD $3,064.',
           sentAt: new Date(),
           status: 'delivered',
           listingName: 'Likuliku Lagoon Resort',
-          grossAmountFjd: 7560,
-          operatorShareFjd: 6804,
+          grossAmountFjd: 3404,
+          operatorShareFjd: 3064,
         },
       ])
       .onConflictDoNothing();
@@ -1175,8 +1175,10 @@ export async function completePaidCheckoutAtomic(params: {
       }
 
       const gross = checkout.totalPriceFjd;
-      const owner10Percent = Math.round(gross * 0.10);
-      const operatorShare = gross - owner10Percent;
+      const isDonation =
+        checkout.category === 'donation' || checkout.listingId === 'fijihaps-donation';
+      const owner10Percent = isDonation ? gross : Math.round(gross * 0.10);
+      const operatorShare = isDonation ? 0 : gross - owner10Percent;
 
       if (newlyFulfilled) {
         const insertedBooking = await tx

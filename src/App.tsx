@@ -25,6 +25,7 @@ import { ItemDetailModal } from './components/ItemDetailModal';
 import { BookingModal } from './components/BookingModal';
 import { SearchModal } from './components/SearchModal';
 import { CurrencyModal } from './components/CurrencyModal';
+import { DonateModal, type VerifiedDonationReceipt } from './components/DonateModal';
 import { OwnerBackendModal } from './components/OwnerBackendModal';
 import { GoogleWorkspaceModal } from './components/GoogleWorkspaceModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
@@ -88,6 +89,8 @@ export default function App() {
     }
   });
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
+  const [isDonateOpen, setIsDonateOpen] = useState(false);
+  const [verifiedDonationReceipt, setVerifiedDonationReceipt] = useState<VerifiedDonationReceipt | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [verifiedCheckoutBooking, setVerifiedCheckoutBooking] = useState<BookingRecord | null>(null);
   const [checkoutBanner, setCheckoutBanner] = useState<{ type: 'info' | 'error'; message: string } | null>(null);
@@ -147,14 +150,76 @@ export default function App() {
       const sessionId = params.get('booking_session_id');
       const cancelled = params.get('booking_cancelled');
       const paypalReturn = params.get('paypal_return');
+      const donationSessionId = params.get('donation_session_id');
+      const donationCancelled = params.get('donation_cancelled');
+      const donationPaypalReturn = params.get('donation_paypal_return');
       const paypalToken = params.get('token');
 
-      if (cancelled === '1') {
+      if (cancelled === '1' || donationCancelled === '1') {
         setCheckoutBanner({
           type: 'info',
-          message: 'Payment was cancelled before completion. No charge was made.',
+          message:
+            donationCancelled === '1'
+              ? 'Contribution was cancelled before completion. No charge was made.'
+              : 'Payment was cancelled before completion. No charge was made.',
         });
         window.history.replaceState({}, '', window.location.pathname || '/');
+        return;
+      }
+
+      if (donationPaypalReturn === '1' && paypalToken) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+        fetch('/api/donations/paypal/capture-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: paypalToken }),
+        })
+          .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            if (ok && data.success && data.donation) {
+              setVerifiedDonationReceipt(data.donation);
+              setIsDonateOpen(true);
+            } else {
+              setCheckoutBanner({
+                type: 'error',
+                message: data.error || 'Unable to verify PayPal contribution.',
+              });
+            }
+          })
+          .catch(() => {
+            setCheckoutBanner({
+              type: 'error',
+              message: 'Connection error while verifying your PayPal contribution.',
+            });
+          });
+        return;
+      }
+
+      if (donationSessionId && donationSessionId.startsWith('cs_')) {
+        window.history.replaceState({}, '', window.location.pathname || '/');
+        fetch('/api/donations/verify-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessionId: donationSessionId }),
+        })
+          .then((r) => r.json().then((data) => ({ ok: r.ok, data })))
+          .then(({ ok, data }) => {
+            if (ok && data.success && data.donation) {
+              setVerifiedDonationReceipt(data.donation);
+              setIsDonateOpen(true);
+            } else {
+              setCheckoutBanner({
+                type: 'error',
+                message: data.error || 'Unable to verify Stripe contribution status.',
+              });
+            }
+          })
+          .catch(() => {
+            setCheckoutBanner({
+              type: 'error',
+              message: 'Connection error while verifying your contribution.',
+            });
+          });
         return;
       }
 
@@ -322,6 +387,10 @@ export default function App() {
         savedCount={savedIds.length + bookings.length}
         onOpenSearch={() => setIsSearchOpen(true)}
         onOpenCurrency={() => setIsCurrencyOpen(true)}
+        onOpenDonate={() => {
+          setVerifiedDonationReceipt(null);
+          setIsDonateOpen(true);
+        }}
         onOpenGoogleWorkspace={() => setIsWorkspaceModalOpen(true)}
       />
 
@@ -448,6 +517,16 @@ export default function App() {
         onClose={() => setIsCurrencyOpen(false)}
       />
 
+      {/* Platform Donation Modal */}
+      <DonateModal
+        isOpen={isDonateOpen}
+        initialReceipt={verifiedDonationReceipt}
+        onClose={() => {
+          setIsDonateOpen(false);
+          setVerifiedDonationReceipt(null);
+        }}
+      />
+
       {/* Owner & Bank Payout Backend Modal */}
       <OwnerBackendModal
         isOpen={isOwnerPortalOpen}
@@ -482,7 +561,6 @@ export default function App() {
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <BrandLogo variant="footer" />
-            <span className="text-slate-300/90">Putting Fiji&apos;s tourism SMEs on the world stage.</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[11px]">
             <button

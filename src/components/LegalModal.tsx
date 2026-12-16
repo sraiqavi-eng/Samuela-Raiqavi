@@ -115,7 +115,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <section className="space-y-1.5">
                 <h4 className="font-heading font-bold text-slate-900">2. Pricing, Currency &amp; Taxes</h4>
                 <p>
-                  All online checkout charges are processed in <strong>Fijian Dollars (FJD)</strong>. Listed booking totals include applicable Fiji Value Added Tax (VAT) and Tourism Environment &amp; Climate Adaptation Levy (ECAL) where required by local law. Your card issuer converts FJD to your home currency at settlement.
+                  All online checkout charges are processed in <strong>US Dollars (USD)</strong>. Listed booking totals include applicable Fiji Value Added Tax (VAT) and Tourism Environment &amp; Climate Adaptation Levy (ECAL) where required by local law. Your card issuer handles any currency conversion if paying from a non-USD account.
                 </p>
               </section>
 
@@ -174,13 +174,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           {activeTab === 'refund' && (
             <div className="space-y-4">
               <div className="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200 text-xs text-emerald-900">
-                <strong>Transparent FJD Payment Options:</strong> Choose either 100% Full Payment online or lock in your booking with a 30% Deposit and settle the remaining 70% on arrival in Fiji.
+                <strong>Transparent USD Payment Options:</strong> Choose either 100% Full Payment online or lock in your booking with a 30% Deposit and settle the remaining 70% on arrival in Fiji.
               </div>
 
               <section className="space-y-1.5">
                 <h4 className="font-heading font-bold text-slate-900">1. 30% Deposit &amp; 70% Balance on Arrival</h4>
                 <p>
-                  When selecting the <strong>30% Deposit</strong> schedule, 30% of the total FJD booking price is charged online today to guarantee your room, seat, or charter. The remaining 70% balance is payable directly to the resort or operator upon arrival or check-in in Fiji.
+                  When selecting the <strong>30% Deposit</strong> schedule, 30% of the total USD booking price is charged online today to guarantee your room, seat, or charter. The remaining 70% balance is payable directly to the resort or operator upon arrival or check-in in Fiji.
                 </p>
               </section>
 
@@ -203,7 +203,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <section className="space-y-1.5">
                 <h4 className="font-heading font-bold text-slate-900">4. Refund Timeline</h4>
                 <p>
-                  Approved refunds are issued back to the original payment card in FJD within <strong>5–10 business days</strong>. To request a change or refund, email <strong>support@fijihaps.com</strong> with your booking voucher code.
+                  Approved refunds are issued back to the original payment card in USD within <strong>5–10 business days</strong>. To request a change or refund, email <strong>support@fijihaps.com</strong> with your booking voucher code.
                 </p>
               </section>
             </div>

@@ -588,7 +588,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                     <span>Travel Spreadsheet & Expense Tracker</span>
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Creates an interactive Google Spreadsheet in your Google Drive with tabs for <strong>Confirmed Reservations</strong> and <strong>Fiji Budget & Expenses</strong> (FJD).
+                    Creates an interactive Google Spreadsheet in your Google Drive with tabs for <strong>Confirmed Reservations</strong> and <strong>Fiji Budget & Expenses</strong> (USD).
                   </p>
                 </div>
 
@@ -630,7 +630,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                         <th className="px-3 py-2.5">Experience / Hotel</th>
                         <th className="px-3 py-2.5">Category</th>
                         <th className="px-3 py-2.5">Dates</th>
-                        <th className="px-3 py-2.5 text-right">Total (FJD)</th>
+                        <th className="px-3 py-2.5 text-right">Total (USD)</th>
                         <th className="px-3 py-2.5">Status</th>
                       </tr>
                     </thead>
@@ -642,7 +642,7 @@ export const GoogleWorkspaceModal: React.FC<GoogleWorkspaceModalProps> = ({
                             <td className="px-3 py-2 font-semibold text-slate-900">{b.listingName}</td>
                             <td className="px-3 py-2 text-slate-500">{b.subType}</td>
                             <td className="px-3 py-2 text-slate-600">{b.startDate}</td>
-                            <td className="px-3 py-2 text-right font-mono font-bold text-emerald-700">FJD ${b.totalPriceFjd.toLocaleString()}</td>
+                            <td className="px-3 py-2 text-right font-mono font-bold text-emerald-700">USD ${b.totalPriceFjd.toLocaleString()}</td>
                             <td className="px-3 py-2 text-emerald-600 font-bold">Confirmed</td>
                           </tr>
                         ))

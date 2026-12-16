@@ -4,7 +4,9 @@ export interface BookingOptionSpec {
   description: string;
 }
 
-const withMarkup = (vendorPrice: number) => Math.round(vendorPrice * 1.05);
+const FJD_TO_USD = 0.45;
+const withMarkup = (vendorFjdPrice: number) =>
+  vendorFjdPrice === 0 ? 0 : Math.max(2, Math.round(vendorFjdPrice * FJD_TO_USD * 1.05));
 
 const LISTING_OPTIONS_MAP: Record<string, BookingOptionSpec[]> = {
   // Accommodations (nightly rates = vendor rate + 5%)
@@ -113,7 +115,7 @@ const LISTING_OPTIONS_MAP: Record<string, BookingOptionSpec[]> = {
     { name: 'Garden Entry + Iced Tropical Punch', pricePerUnit: withMarkup(25), description: 'Access to 2,000+ orchid varieties, lily ponds & rainforest walk' },
   ],
   'attr-5': [
-    { name: 'Temple Entry & Sarong Loan', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Includes courtyard entry and traditional sarong loan' },
+    { name: 'Temple Entry & Sarong Loan', pricePerUnit: withMarkup(5), description: 'Includes courtyard entry and traditional sarong loan' },
     { name: 'Entry + Cultural Architecture Walk', pricePerUnit: withMarkup(20), description: 'Guided explanation of Dravidian murals & temple traditions' },
   ],
   'attr-6': [
@@ -169,7 +171,7 @@ const LISTING_OPTIONS_MAP: Record<string, BookingOptionSpec[]> = {
     { name: 'Yacht Regatta Hospitality & BBQ Pass', pricePerUnit: withMarkup(65), description: 'Includes island beach BBQ & live band evening pass' },
   ],
   'event-6': [
-    { name: 'Bula Festival Grounds Pass', pricePerUnit: Number((5 * 1.05).toFixed(2)), description: 'Full evening festival access at Prince Charles Park' },
+    { name: 'Bula Festival Grounds Pass', pricePerUnit: withMarkup(5), description: 'Full evening festival access at Prince Charles Park' },
   ],
 };
 

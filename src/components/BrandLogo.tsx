@@ -46,7 +46,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   return (
-    <span className={`inline-block w-[164px] sm:w-[225px] h-[34px] sm:h-[46px] overflow-hidden relative shrink-0 ${className}`}>
+    <span className={`inline-block w-[116px] min-[400px]:w-[136px] sm:w-[225px] h-[24px] min-[400px]:h-[28px] sm:h-[46px] overflow-hidden relative shrink-0 ${className}`}>
       <img
         src={FIJIHAPS_LOGO_SRC}
         alt="fijihaps.com — Discover the real Fijian experience"

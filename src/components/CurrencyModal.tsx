@@ -7,17 +7,17 @@ interface CurrencyModalProps {
 }
 
 export const CurrencyModal: React.FC<CurrencyModalProps> = ({ isOpen, onClose }) => {
-  const [fjdAmount, setFjdAmount] = useState<number>(100);
-  const [targetCurrency, setTargetCurrency] = useState<string>('USD');
+  const [usdAmount, setUsdAmount] = useState<number>(100);
+  const [targetCurrency, setTargetCurrency] = useState<string>('FJD');
 
   const exchangeRates: Record<string, { rate: number; symbol: string; name: string }> = {
-    USD: { rate: 0.44, symbol: '$', name: 'US Dollar' },
-    AUD: { rate: 0.68, symbol: 'A$', name: 'Australian Dollar' },
-    NZD: { rate: 0.74, symbol: 'NZ$', name: 'New Zealand Dollar' },
-    EUR: { rate: 0.41, symbol: '€', name: 'Euro' },
-    GBP: { rate: 0.35, symbol: '£', name: 'British Pound' },
-    CAD: { rate: 0.61, symbol: 'C$', name: 'Canadian Dollar' },
-    JPY: { rate: 68.5, symbol: '¥', name: 'Japanese Yen' },
+    FJD: { rate: 2.22, symbol: 'FJ$', name: 'Fijian Dollar' },
+    AUD: { rate: 1.52, symbol: 'A$', name: 'Australian Dollar' },
+    NZD: { rate: 1.67, symbol: 'NZ$', name: 'New Zealand Dollar' },
+    EUR: { rate: 0.92, symbol: '€', name: 'Euro' },
+    GBP: { rate: 0.79, symbol: '£', name: 'British Pound' },
+    CAD: { rate: 1.37, symbol: 'C$', name: 'Canadian Dollar' },
+    JPY: { rate: 154.0, symbol: '¥', name: 'Japanese Yen' },
   };
 
   if (!isOpen) return null;
@@ -42,14 +42,14 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({ isOpen, onClose })
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Fijian Dollars (FJD)
+              US Dollars (USD)
             </label>
             <div className="relative">
-              <span className="absolute left-3 top-2.5 font-bold text-slate-400 text-sm">FJD $</span>
+              <span className="absolute left-3 top-2.5 font-bold text-slate-400 text-sm">USD $</span>
               <input
                 type="number"
-                value={fjdAmount || ''}
-                onChange={(e) => setFjdAmount(Math.max(0, parseFloat(e.target.value) || 0))}
+                value={usdAmount || ''}
+                onChange={(e) => setUsdAmount(Math.max(0, parseFloat(e.target.value) || 0))}
                 className="w-full bg-slate-50 pl-16 pr-3 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-900 text-base focus:outline-none focus:border-[#05758C] tabular-nums"
               />
             </div>
@@ -77,12 +77,12 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({ isOpen, onClose })
               <span className="text-xs font-medium text-[#0A5D6F]">Calculated Value:</span>
               <div className="font-heading font-extrabold text-2xl text-[#051E26] tabular-nums">
                 {exchangeRates[targetCurrency].symbol}
-                {(fjdAmount * exchangeRates[targetCurrency].rate).toFixed(2)}{' '}
+                {(usdAmount * exchangeRates[targetCurrency].rate).toFixed(2)}{' '}
                 <span className="text-xs font-semibold text-[#0A5D6F]">{targetCurrency}</span>
               </div>
             </div>
             <div className="text-right text-[11px] text-[#0A5D6F] font-mono">
-              1 FJD ≈ {exchangeRates[targetCurrency].rate} {targetCurrency}
+              1 USD ≈ {exchangeRates[targetCurrency].rate} {targetCurrency}
             </div>
           </div>
 
@@ -91,7 +91,7 @@ export const CurrencyModal: React.FC<CurrencyModalProps> = ({ isOpen, onClose })
               <button
                 key={amt}
                 type="button"
-                onClick={() => setFjdAmount(amt)}
+                onClick={() => setUsdAmount(amt)}
                 className="flex-1 py-1 text-xs font-bold rounded-lg bg-slate-100 hover:bg-[#E6FAF8] hover:text-[#0A5D6F] transition-colors cursor-pointer"
               >
                 ${amt}

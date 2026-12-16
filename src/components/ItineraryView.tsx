@@ -315,15 +315,15 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                             <div className="flex justify-between items-center text-sm">
                               <span className="font-bold text-slate-900">Total:</span>
                               <span className="font-extrabold text-teal-800 font-mono text-base">
-                                FJD ${booking.totalPriceFjd.toLocaleString()}
+                                USD ${booking.totalPriceFjd.toLocaleString()}
                               </span>
                             </div>
                             {booking.paymentMethod === 'deposit_online_balance_arrival' ? (
                               <div className="flex justify-between items-center text-[11px] text-amber-800 font-semibold">
                                 <span>
-                                  {booking.status === 'pending' ? '30% Deposit Submitted:' : '30% Deposit Paid:'} FJD ${booking.depositAmountFjd.toLocaleString()}
+                                  {booking.status === 'pending' ? '30% Deposit Submitted:' : '30% Deposit Paid:'} USD ${booking.depositAmountFjd.toLocaleString()}
                                 </span>
-                                <span>Due on arrival: FJD ${booking.balanceDueFjd.toLocaleString()}</span>
+                                <span>Due on arrival: USD ${booking.balanceDueFjd.toLocaleString()}</span>
                               </div>
                             ) : (
                               <div className={`text-right text-[11px] font-semibold ${
@@ -645,7 +645,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <div className="flex justify-between pt-1 border-t border-slate-700">
                   <span className="font-bold text-slate-300">Total Price:</span>
                   <span className="font-mono font-extrabold text-white text-sm">
-                    {selectedTicketBooking.totalPriceFjd === 0 ? 'Free Reservation' : `FJD $${selectedTicketBooking.totalPriceFjd.toLocaleString()}`}
+                    {selectedTicketBooking.totalPriceFjd === 0 ? 'Free Reservation' : `USD $${selectedTicketBooking.totalPriceFjd.toLocaleString()}`}
                   </span>
                 </div>
                 {selectedTicketBooking.mpaisaReceiptId && (
@@ -694,14 +694,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                         : selectedTicketBooking.paymentMethod === 'pay_on_arrival'
                           ? 'Pay upon Check-in in Fiji'
                           : selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival'
-                            ? `30% Deposit Paid (FJD $${selectedTicketBooking.depositAmountFjd.toLocaleString()})`
+                            ? `30% Deposit Paid (USD $${selectedTicketBooking.depositAmountFjd.toLocaleString()})`
                             : 'Paid & Guaranteed in Full'}
                   </span>
                 </div>
                 {selectedTicketBooking.paymentMethod === 'deposit_online_balance_arrival' && selectedTicketBooking.balanceDueFjd > 0 && (
                   <div className="flex justify-between text-amber-300 text-xs font-semibold">
                     <span>Balance Due on Arrival:</span>
-                    <span className="font-mono">FJD ${selectedTicketBooking.balanceDueFjd.toLocaleString()}</span>
+                    <span className="font-mono">USD ${selectedTicketBooking.balanceDueFjd.toLocaleString()}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-slate-400 text-[11px] pt-0.5">
