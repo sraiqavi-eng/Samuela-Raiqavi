@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { 
   ACCOMMODATIONS, 
   FOOD_ITEMS, 
@@ -21,6 +21,8 @@ import {
   Activity, 
   Star, 
   ArrowRight, 
+  ChevronLeft,
+  ChevronRight,
   Plus, 
   Check, 
   Sparkles,
@@ -117,8 +119,185 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     });
   }, [allListings, activeCategory, activeSubFilter, selectedRegion, searchQuery]);
 
+  const [activeAdIndex, setActiveAdIndex] = useState(0);
+  const [isAdPaused, setIsAdPaused] = useState(false);
+
+  // 5 Top Featured Advert Banners (links directly to verified listings)
+  const featuredAdverts = useMemo(() => {
+    const configs = [
+      {
+        id: 'acc-1',
+        kicker: 'Featured Stay · Malolo Island',
+        headline: 'Likuliku Overwater Bures',
+        rate: 'From USD $851 / night',
+      },
+      {
+        id: 'food-2',
+        kicker: 'Featured Dining · Ro Ro Reef',
+        headline: 'Cloud 9 Floating Pizzeria',
+        rate: 'From USD $28 / person',
+      },
+      {
+        id: 'act-1',
+        kicker: 'Featured Dive · Beqa Lagoon',
+        headline: 'Shark Reef Marine Reserve',
+        rate: 'From USD $198 / dive',
+      },
+      {
+        id: 'act-5',
+        kicker: 'Featured Cruise · Mamanucas',
+        headline: 'Tivua Island Tall-Ship Sailing',
+        rate: 'From USD $118 / adult',
+      },
+      {
+        id: 'trans-2',
+        kicker: 'Featured Transfer · Port Denarau',
+        headline: 'South Sea Island Catamarans',
+        rate: 'From USD $66 one way',
+      },
+    ];
+    return configs
+      .map((cfg) => {
+        const listing = allListings.find((item) => item.id === cfg.id);
+        return listing ? { ...cfg, listing } : null;
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+  }, [allListings]);
+
+  // Rotate advert banner every 3 seconds per slide
+  useEffect(() => {
+    if (featuredAdverts.length <= 1 || isAdPaused) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveAdIndex((prev) => (prev + 1) % featuredAdverts.length);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [featuredAdverts.length, isAdPaused]);
+
+  const slideOffsetClasses = [
+    'translate-x-0',
+    '-translate-x-full',
+    '-translate-x-[200%]',
+    '-translate-x-[300%]',
+    '-translate-x-[400%]',
+  ];
+  const slideOffsetClass = slideOffsetClasses[activeAdIndex] || 'translate-x-0';
+
   return (
     <div className="bg-slate-50 pb-6 sm:pb-8">
+
+      {/* Top 5 Rotating Advert Banners (~15% viewport height on top, 3s per slide) */}
+      {featuredAdverts.length > 0 && (
+        <section
+          aria-label="Featured Fiji Partner Adverts"
+          aria-roledescription="carousel"
+          className="bg-[#041820] border-b border-white/10"
+          onMouseEnter={() => setIsAdPaused(true)}
+          onMouseLeave={() => setIsAdPaused(false)}
+          onFocusCapture={() => setIsAdPaused(true)}
+          onBlurCapture={() => setIsAdPaused(false)}
+        >
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 h-[15vh] min-h-[104px] max-h-[144px]">
+            <div className="relative h-full w-full rounded-xl overflow-hidden border border-white/15 bg-gradient-to-br from-[#051E26] to-[#0A5D6F]">
+              <div
+                className={`flex h-full w-full transition-transform duration-500 ease-out ${slideOffsetClass}`}
+              >
+                {featuredAdverts.map((ad, idx) => (
+                  <button
+                    key={ad.id}
+                    type="button"
+                    onClick={() => onSelectItem(ad.listing)}
+                    aria-label={`${ad.headline} - ${ad.rate}`}
+                    className="group relative w-full shrink-0 h-full text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#38D4E8]"
+                  >
+                    <img
+                      src={ad.listing.image || HERO_IMAGE}
+                      alt={ad.headline}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#041820]/95 via-[#051E26]/80 to-[#051E26]/35" />
+                    <div className="relative z-10 h-full px-11 sm:px-14 py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] text-[#67E8F9] font-medium truncate">
+                          {ad.kicker} · {idx + 1} / {featuredAdverts.length}
+                        </div>
+                        <div className="font-heading font-bold text-sm sm:text-lg text-white truncate mt-0.5 leading-tight">
+                          {ad.headline}
+                        </div>
+                        <div className="text-[11px] sm:text-xs font-semibold text-amber-300 tabular-nums truncate mt-0.5">
+                          {ad.rate}
+                        </div>
+                      </div>
+                      <span className="hidden min-[420px]:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#05AFCC] group-hover:bg-[#1DE4C4] text-[#041820] text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors">
+                        <span>Book Direct</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Previous Slide */}
+              <button
+                type="button"
+                aria-label="Previous advert slide"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveAdIndex((prev) => (prev - 1 + featuredAdverts.length) % featuredAdverts.length);
+                }}
+                className="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-lg bg-[#041820]/75 hover:bg-[#041820]/95 text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38D4E8]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+
+              {/* Next Slide */}
+              <button
+                type="button"
+                aria-label="Next advert slide"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveAdIndex((prev) => (prev + 1) % featuredAdverts.length);
+                }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-8 h-8 rounded-lg bg-[#041820]/75 hover:bg-[#041820]/95 text-white border border-white/15 flex items-center justify-center transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#38D4E8]"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+
+              {/* Slide Progress Indicators */}
+              <div className="absolute bottom-1.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
+                {featuredAdverts.map((ad, idx) => (
+                  <button
+                    key={ad.id}
+                    type="button"
+                    aria-label={`Show advert ${idx + 1}: ${ad.headline}`}
+                    aria-current={activeAdIndex === idx ? 'true' : undefined}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveAdIndex(idx);
+                    }}
+                    className="py-1.5 px-0.5 cursor-pointer focus:outline-none"
+                  >
+                    <span
+                      className={`block h-1 rounded-full transition-all duration-300 ${
+                        activeAdIndex === idx
+                          ? 'w-8 bg-[#38D4E8]'
+                          : 'w-5 bg-white/35 hover:bg-white/60'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
       
       {/* Hero Banner Section */}
       <section className="relative overflow-hidden bg-[#051E26] text-white">
@@ -132,29 +311,28 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           <div className="absolute inset-0 bg-gradient-to-t from-[#051E26] via-[#051E26]/65 to-[#0A5D6F]/25" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 pb-12 sm:pt-16 sm:pb-16">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-6 sm:pt-7 sm:pb-8">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#05AFCC]/15 text-[#67E8F9] text-xs font-semibold mb-4 border border-[#05AFCC]/35">
-              <Sparkles className="w-3.5 h-3.5 text-[#1DE4C4]" />
-              <span>Fiji SMEs on the World Stage</span>
+            <div className="text-[11px] sm:text-xs font-semibold text-[#67E8F9] mb-1.5">
+              Fiji SMEs on the World Stage
             </div>
-            <h1 className="font-heading font-extrabold text-3xl sm:text-5xl text-white tracking-tight leading-tight">
-              Discover the real <br className="hidden sm:inline" />
+            <h1 className="font-heading font-extrabold text-2xl sm:text-4xl text-white tracking-tight leading-tight text-balance">
+              Discover the real{' '}
               <span className="text-fiji-gradient-light">Fijian experience</span>
             </h1>
-            <p className="mt-3 text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
+            <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl">
               From boutique island bures and authentic mountain village homestays to sacred kava rituals, reef diving, and local transport — connecting Fijian operators directly with travellers worldwide.
             </p>
 
             {/* Quick Hero Search Input */}
-            <div className="mt-6 flex items-center bg-white/95 rounded-2xl p-1.5 shadow-xl shadow-[#051E26]/30 text-slate-900 max-w-lg border border-white/40">
-              <Search className="w-5 h-5 text-[#0A5D6F] ml-3 shrink-0" />
+            <div className="mt-3.5 flex items-center bg-white/95 rounded-xl p-1 shadow-lg shadow-[#051E26]/30 text-slate-900 max-w-md border border-white/40">
+              <Search className="w-4 h-4 text-[#0A5D6F] ml-3 shrink-0" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search resorts, Kokoda dining, ferries, dive spots..."
-                className="w-full px-3 py-2 text-sm bg-transparent border-none focus:outline-none placeholder-slate-400 text-slate-900"
+                className="w-full px-2.5 py-1.5 text-xs sm:text-sm bg-transparent border-none focus:outline-none placeholder-slate-400 text-slate-900"
               />
               {searchQuery && (
                 <button
@@ -168,7 +346,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             </div>
 
             {/* Quick Links & Live Info */}
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-200">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs text-slate-200">
               <span className="text-[#5EEAD4] font-semibold">Popular:</span>
               <button type="button" onClick={() => { setActiveCategory('accommodation'); setActiveSubFilter('Resorts'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Luxury Resorts</button>
               <span>·</span>
@@ -186,12 +364,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
       </section>
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
         
         {/* Sticky Filter Bar */}
-        <div className="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-slate-200/80 mb-6">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3 shadow-sm border border-slate-200/80 mb-4">
           {/* Main Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 sm:pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-slate-100">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isSelected = activeCategory === cat.id;
