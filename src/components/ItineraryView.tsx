@@ -21,6 +21,9 @@ import {
   Clock,
   XCircle,
 } from 'lucide-react';
+import { CURATED_ITINERARIES, type CuratedItineraryTemplate } from '../data/fijiTravelData';
+
+const DAYS_STORAGE_KEY = 'fiji_haps_itinerary_days_v1';
 
 interface ItineraryViewProps {
   savedIds: string[];
@@ -31,6 +34,7 @@ interface ItineraryViewProps {
   bookings: BookingRecord[];
   onCancelBooking: (id: string) => void;
   onOpenGoogleWorkspace?: () => void;
+  onLoadTemplateIds?: (listingIds: string[]) => void;
 }
 
 export const ItineraryView: React.FC<ItineraryViewProps> = ({
@@ -41,7 +45,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   onNavigateToMap,
   bookings,
   onCancelBooking,
-  onOpenGoogleWorkspace
+  onOpenGoogleWorkspace,
+  onLoadTemplateIds
 }) => {
   const [activeTab, setActiveTab] = useState<'bookings' | 'saved' | 'planner' | 'packing'>('bookings');
   const [selectedTicketBooking, setSelectedTicketBooking] = useState<BookingRecord | null>(null);
@@ -59,7 +64,39 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
     { id: 'p9', label: 'Small FJD cash notes ($5, $10, $20) for local markets and bus cards', checked: false, category: 'Money' },
   ]);
 
-  const [days] = useState<ItineraryDay[]>([]);
+  const [days, setDays] = useState<ItineraryDay[]>(() => {
+    try {
+      const saved = localStorage.getItem(DAYS_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [activeTemplateName, setActiveTemplateName] = useState<string | null>(null);
+
+  const handleLoadTemplate = (tpl: CuratedItineraryTemplate) => {
+    setDays(tpl.days);
+    setActiveTemplateName(tpl.title);
+    try {
+      localStorage.setItem(DAYS_STORAGE_KEY, JSON.stringify(tpl.days));
+    } catch {
+      // ignore
+    }
+    const allTplIds = Array.from(new Set(tpl.days.flatMap((d) => d.items)));
+    if (onLoadTemplateIds && allTplIds.length > 0) {
+      onLoadTemplateIds(allTplIds);
+    }
+  };
+
+  const handleClearDays = () => {
+    setDays([]);
+    setActiveTemplateName(null);
+    try {
+      localStorage.removeItem(DAYS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+  };
 
   const savedListings = ALL_LISTINGS.filter(item => savedIds.includes(item.id));
 
@@ -478,17 +515,76 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           </div>
         )}
 
-        {/* ================= 3. DAY-BY-DAY PLANNER ================= */}
+        {/* ================= 3. DAY-BY-DAY PLANNER & READY-MADE ITINERARIES ================= */}
         {activeTab === 'planner' && (
-          <div>
+          <div className="space-y-6">
+            {/* Ready-Made Fiji Sample Itineraries */}
+            <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 className="font-heading font-extrabold text-lg text-slate-900">
+                    Ready-Made Fiji Trip Plans
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Load a curated multi-day route into your personal schedule and saved places in one tap.
+                  </p>
+                </div>
+                {days.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleClearDays}
+                    className="text-xs font-bold text-rose-600 hover:underline cursor-pointer"
+                  >
+                    Clear Loaded Route
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {CURATED_ITINERARIES.map((tpl) => {
+                  const isLoaded = activeTemplateName === tpl.title;
+                  return (
+                    <div
+                      key={tpl.id}
+                      className={`rounded-2xl p-4 border flex flex-col justify-between transition-all ${
+                        isLoaded
+                          ? 'bg-[#E6FAF8]/60 border-[#02B9A7]'
+                          : 'bg-slate-50 border-slate-200/80'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-[11px] font-bold text-[#0A5D6F] mb-1">
+                          {tpl.durationLabel} · {tpl.styleLabel}
+                        </div>
+                        <h4 className="font-heading font-bold text-sm text-slate-900">
+                          {tpl.title}
+                        </h4>
+                        <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                          {tpl.summary}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleLoadTemplate(tpl)}
+                        className="mt-4 w-full py-2 rounded-xl bg-fiji-gradient text-white text-xs font-bold shadow-xs cursor-pointer"
+                      >
+                        {isLoaded ? 'Loaded in Schedule' : 'Load Into My Trip'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Active Schedule View */}
             {days.length === 0 && bookings.length === 0 && savedListings.length === 0 ? (
-              <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 max-w-md mx-auto my-8">
-                <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                <h3 className="font-heading font-bold text-lg text-slate-900 mb-1">
-                  No trip schedule yet
+              <div className="bg-white rounded-3xl p-10 text-center border border-slate-200 max-w-md mx-auto">
+                <Calendar className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+                <h3 className="font-heading font-bold text-base text-slate-900 mb-1">
+                  Load a route above or save places
                 </h3>
-                <p className="text-xs text-slate-500 mb-6 leading-relaxed">
-                  Browse Fiji resorts, dining, tours, and villages to save places or make a booking, and your personal trip timeline will build automatically here.
+                <p className="text-xs text-slate-500 mb-5 leading-relaxed">
+                  Choose any curated Fiji itinerary above, or explore resorts, tours, and villages to build your own timeline.
                 </p>
                 <button
                   type="button"
@@ -500,55 +596,84 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </div>
             ) : (
               <div className="max-w-3xl mx-auto space-y-5">
-                <div>
-                  <h3 className="font-heading font-bold text-lg text-slate-900">
-                    Your Fiji Trip Schedule
-                  </h3>
-                  <p className="text-xs text-slate-500">Built from your confirmed bookings and saved places.</p>
-                </div>
+                {days.length > 0 && (
+                  <div className="space-y-3">
+                    <h4 className="font-heading font-extrabold text-base text-slate-900">
+                      Day-by-Day Route
+                    </h4>
+                    {days.map((day) => (
+                      <div key={day.dayNumber} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="bg-[#051E26] text-[#5EEAD4] font-extrabold text-xs px-2.5 py-1 rounded-lg">
+                            Day {day.dayNumber}
+                          </span>
+                          <h5 className="font-heading font-bold text-sm sm:text-base text-slate-900">
+                            {day.title}
+                          </h5>
+                        </div>
+                        <p className="text-xs text-slate-600 leading-relaxed">{day.notes}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {day.items.map((id) => {
+                            const matched = ALL_LISTINGS.find((l) => l.id === id);
+                            if (!matched) return null;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                onClick={() => onSelectItem(matched)}
+                                className="px-3 py-1.5 bg-[#E6FAF8] hover:bg-[#CCF4EF] text-[#0A5D6F] rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <MapPin className="w-3 h-3 shrink-0" />
+                                <span>{matched.name}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
-                <div className="space-y-4">
-                  {bookings.map((booking, index) => (
-                    <div key={booking.id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                      <div className="flex items-center gap-2 mb-2">
-                        <span className="bg-teal-100 text-teal-900 font-extrabold text-xs px-2.5 py-1 rounded-lg">
-                          Booking {index + 1}
-                        </span>
-                        <h4 className="font-heading font-bold text-base text-slate-900">
-                          {booking.listingName}
-                        </h4>
-                      </div>
-                      <p className="text-xs text-slate-600 leading-relaxed">
-                        {booking.startDate}{booking.endDate ? ` to ${booking.endDate}` : ` (${booking.timeSlot || 'Day'})`} · {booking.optionSelected}
-                      </p>
+                {bookings.map((booking, index) => (
+                  <div key={booking.id} className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="bg-teal-100 text-teal-900 font-extrabold text-xs px-2.5 py-1 rounded-lg">
+                        Booking {index + 1}
+                      </span>
+                      <h4 className="font-heading font-bold text-base text-slate-900">
+                        {booking.listingName}
+                      </h4>
                     </div>
-                  ))}
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      {booking.startDate}{booking.endDate ? ` to ${booking.endDate}` : ` (${booking.timeSlot || 'Day'})`} · {booking.optionSelected}
+                    </p>
+                  </div>
+                ))}
 
-                  {savedListings.length > 0 && (
-                    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                      <div className="flex items-center gap-2 mb-3">
-                        <span className="bg-amber-100 text-amber-900 font-extrabold text-xs px-2.5 py-1 rounded-lg">
-                          Saved Stops
-                        </span>
-                        <h4 className="font-heading font-bold text-base text-slate-900">
-                          Places to Visit
-                        </h4>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        {savedListings.map(item => (
-                          <button
-                            key={item.id}
-                            onClick={() => onSelectItem(item)}
-                            className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 flex items-center gap-1.5 transition-colors"
-                          >
-                            <Sparkles className="w-3 h-3 text-teal-600" />
-                            <span>{item.name}</span>
-                          </button>
-                        ))}
-                      </div>
+                {savedListings.length > 0 && (
+                  <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                    <div className="flex items-center gap-2 mb-3">
+                      <span className="bg-amber-100 text-amber-900 font-extrabold text-xs px-2.5 py-1 rounded-lg">
+                        Saved Stops
+                      </span>
+                      <h4 className="font-heading font-bold text-base text-slate-900">
+                        Places to Visit
+                      </h4>
                     </div>
-                  )}
-                </div>
+                    <div className="flex flex-wrap gap-2">
+                      {savedListings.map(item => (
+                        <button
+                          key={item.id}
+                          onClick={() => onSelectItem(item)}
+                          className="px-3 py-1.5 bg-slate-50 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-800 border border-slate-200 flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Sparkles className="w-3 h-3 text-teal-600" />
+                          <span>{item.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

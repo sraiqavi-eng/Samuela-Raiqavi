@@ -17,8 +17,11 @@ import {
   ArrowRightLeft, 
   Search,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  Plane,
+  ShieldCheck
 } from 'lucide-react';
+import { ENTRY_AND_CUSTOMS_GUIDE } from '../data/fijiTravelData';
 
 export const EssentialInfoView: React.FC = () => {
   const [activeSection, setActiveSection] = useState<string>('currency');
@@ -85,6 +88,7 @@ export const EssentialInfoView: React.FC = () => {
 
   const sections = [
     { id: 'currency', label: 'Currency', icon: Coins },
+    { id: 'entry', label: 'Getting Here & Visas', icon: Plane },
     { id: 'weather', label: 'Weather', icon: Sun },
     { id: 'language', label: 'Language & Phrases', icon: Languages },
     { id: 'time', label: 'Fiji Time', icon: Clock },
@@ -245,6 +249,66 @@ export const EssentialInfoView: React.FC = () => {
               <p>• <strong>Resorts & Hotels:</strong> Major credit cards (Visa, Mastercard, Amex) are accepted everywhere with a standard 2.5% - 3.5% bank surcharge.</p>
               <p>• <strong>Villages & Markets:</strong> Cash is essential. Carry small notes ($5, $10, $20) for local produce markets, roadside fresh fruit stalls, and village donations.</p>
               <p>• <strong>Tipping:</strong> Tipping is not customary in Fijian culture, though appreciated for extraordinary hospitality. Most resorts operate a collective "Staff Christmas Fund" box.</p>
+            </div>
+          </div>
+        )}
+
+        {/* ================= GETTING HERE, VISAS & BIOSECURITY ================= */}
+        {activeSection === 'entry' && (
+          <div className="bg-white rounded-3xl p-5 sm:p-8 border border-slate-200 shadow-sm max-w-3xl mx-auto space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-[#E6FAF8] text-[#0A5D6F] flex items-center justify-center">
+                <Plane className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-heading font-extrabold text-xl text-slate-900">
+                  Getting Here, Visas &amp; Biosecurity Rules
+                </h3>
+                <p className="text-xs text-slate-500">
+                  International air gateways, 4-month tourist permits, and strict customs declarations.
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h4 className="font-heading font-bold text-sm text-slate-900">International Air Gateways</h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {ENTRY_AND_CUSTOMS_GUIDE.gateways.map((gw) => (
+                  <div key={gw.code} className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-xs">
+                    <div className="font-bold text-[#0A5D6F] mb-1">
+                      {gw.code} — {gw.name}
+                    </div>
+                    <p className="text-slate-600 leading-relaxed">{gw.details}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <h4 className="font-heading font-bold text-sm text-slate-900">Visa &amp; Passport Requirements</h4>
+              <div className="p-4 bg-[#E6FAF8]/70 rounded-2xl border border-[#02B9A7]/30 space-y-2 text-xs text-slate-700">
+                {ENTRY_AND_CUSTOMS_GUIDE.visaRules.map((rule) => (
+                  <div key={rule} className="flex items-start gap-2">
+                    <Check className="w-4 h-4 text-[#0A5D6F] shrink-0 mt-0.5" />
+                    <span>{rule}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <h4 className="font-heading font-bold text-sm text-slate-900 flex items-center gap-1.5">
+                <ShieldCheck className="w-4 h-4 text-[#0A5D6F]" />
+                <span>Biosecurity &amp; Souvenir Customs Declarations</span>
+              </h4>
+              <div className="space-y-2 text-xs">
+                {ENTRY_AND_CUSTOMS_GUIDE.biosecurityRules.map((bio) => (
+                  <div key={bio.item} className="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div className="font-bold text-slate-900">{bio.item}</div>
+                    <p className="text-slate-600 mt-0.5 leading-relaxed">{bio.rule}</p>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

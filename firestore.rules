@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Pillar 4 & Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== PRIMITIVES & HELPERS ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sraiqavi@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+    function isValidChatThread(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'ownerName', 'listingId', 'listingName', 'listingCategory',
+          'status', 'lastMessageText', 'lastSenderUid', 'lastSenderRole',
+          'unreadByAdmin', 'unreadByTraveler', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'ownerName', 'listingId', 'listingName', 'listingCategory',
+          'status', 'lastMessageText', 'lastSenderUid', 'lastSenderRole',
+          'unreadByAdmin', 'unreadByTraveler', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80
+        && data.listingId is string && data.listingId.size() >= 1 && data.listingId.size() <= 64
+        && data.listingId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.listingName is string && data.listingName.size() >= 1 && data.listingName.size() <= 120
+        && data.listingCategory is string && data.listingCategory.size() >= 1 && data.listingCategory.size() <= 40
+        && data.status in ['open', 'resolved']
+        && data.lastMessageText is string && data.lastMessageText.size() <= 300
+        && isValidId(data.lastSenderUid)
+        && data.lastSenderRole in ['traveler', 'concierge']
+        && data.unreadByAdmin is bool
+        && data.unreadByTraveler is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThreadMessage(data, threadId) {
+      return data.keys().hasAll(['threadId', 'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && data.keys().hasOnly(['threadId', 'senderUid', 'senderName', 'senderRole', 'text', 'createdAt'])
+        && isValidId(data.threadId)
+        && data.threadId == threadId
+        && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderRole in ['traveler', 'concierge']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityMessage(data) {
+      return data.keys().hasAll(['roomId', 'senderUid', 'senderName', 'senderTag', 'text', 'createdAt'])
+        && data.keys().hasOnly(['roomId', 'senderUid', 'senderName', 'senderTag', 'text', 'createdAt'])
+        && data.roomId in ['general-fiji', 'mamanucas-yasawas', 'coral-coast-suva', 'vanua-levu-taveuni']
+        && isValidId(data.senderUid)
+        && data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80
+        && data.senderTag is string && data.senderTag.size() >= 1 && data.senderTag.size() <= 40
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    function isThreadParticipant(threadId) {
+      return isVerifiedUser() && (
+        get(/databases/$(database)/documents/chat_threads/$(threadId)).data.ownerUid == request.auth.uid ||
+        isAdmin()
+      );
+    }
+
+    // ==================== ADMINS ====================
+    match /admins/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ==================== PRIVATE DIRECT & CONCIERGE THREADS ====================
+    match /chat_threads/{threadId} {
+      allow get: if isVerifiedUser() && isValidId(threadId) && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+
+      allow list: if isVerifiedUser() && (
+        existing().ownerUid == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().lastSenderUid == request.auth.uid
+        && incoming().lastSenderRole == 'traveler'
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(threadId)
+        && isValidChatThread(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().listingId == existing().listingId
+        && incoming().updatedAt == request.time
+        && (existing().status != 'resolved' || isAdmin())
+        && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessageText', 'lastSenderUid', 'lastSenderRole',
+              'unreadByAdmin', 'unreadByTraveler', 'status', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid
+            && incoming().lastSenderUid == request.auth.uid
+            && incoming().lastSenderRole == 'traveler'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastMessageText', 'lastSenderUid', 'lastSenderRole',
+              'unreadByAdmin', 'unreadByTraveler', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(threadId);
+
+      // Subcollection: Messages inside thread (Master Gate + Atomicity Guarantee)
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isThreadParticipant(threadId);
+
+        allow list: if isVerifiedUser()
+          && isValidId(threadId)
+          && isThreadParticipant(threadId);
+
+        allow create: if isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(messageId)
+          && isValidThreadMessage(incoming(), threadId)
+          && incoming().senderUid == request.auth.uid
+          && (incoming().senderRole == 'traveler' || isAdmin())
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/chat_threads/$(threadId))
+          && (
+            getAfter(/databases/$(database)/documents/chat_threads/$(threadId)).data.ownerUid == request.auth.uid ||
+            isAdmin()
+          )
+          && getAfter(/databases/$(database)/documents/chat_threads/$(threadId)).data.updatedAt == request.time;
+
+        allow update, delete: if isAdmin() && isValidId(threadId) && isValidId(messageId);
+      }
+    }
+
+    // ==================== FIJI TRAVELERS LOUNGE (MULTI-USER CHANNELS) ====================
+    match /community_messages/{messageId} {
+      allow get: if isVerifiedUser()
+        && isValidId(messageId)
+        && existing().roomId in ['general-fiji', 'mamanucas-yasawas', 'coral-coast-suva', 'vanua-levu-taveuni'];
+
+      allow list: if isVerifiedUser()
+        && existing().roomId in ['general-fiji', 'mamanucas-yasawas', 'coral-coast-suva', 'vanua-levu-taveuni'];
+
+      allow create: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidCommunityMessage(incoming())
+        && incoming().senderUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(messageId)
+        && isValidCommunityMessage(incoming())
+        && existing().senderUid == request.auth.uid
+        && incoming().senderUid == existing().senderUid
+        && incoming().roomId == existing().roomId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['text']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(messageId)
+        && (existing().senderUid == request.auth.uid || isAdmin());
+    }
+  }
+}

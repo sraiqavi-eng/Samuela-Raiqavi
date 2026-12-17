@@ -19,7 +19,8 @@ import {
   Phone, 
   ExternalLink,
   Info,
-  Check
+  Check,
+  ShoppingBag
 } from 'lucide-react';
 
 interface InteractiveMapProps {
@@ -29,7 +30,7 @@ interface InteractiveMapProps {
   onBookItem: (item: ListingItem) => void;
 }
 
-type MapCategoryFilter = 'all' | 'accommodation' | 'food' | 'transport' | 'attractions' | 'activities' | 'events' | 'village' | 'hospital' | 'fuel' | 'atm';
+type MapCategoryFilter = 'all' | 'accommodation' | 'food' | 'transport' | 'attractions' | 'activities' | 'shopping' | 'events' | 'village' | 'hospital' | 'fuel' | 'atm';
 
 export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   onSelectItem,
@@ -48,12 +49,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
   const categoryFilters: { id: MapCategoryFilter; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'all', label: 'All Places', icon: MapPin },
     { id: 'accommodation', label: 'Stays', icon: Bed },
-    { id: 'food', label: 'Food & Drinks', icon: Utensils },
+    { id: 'transport', label: 'Transport', icon: Bus },
     { id: 'attractions', label: 'Attractions', icon: MapPin },
     { id: 'activities', label: 'Activities', icon: Activity },
+    { id: 'shopping', label: 'Shopping', icon: ShoppingBag },
+    { id: 'food', label: 'Food & Nightlife', icon: Utensils },
     { id: 'events', label: 'Events', icon: Calendar },
     { id: 'village', label: 'Villages', icon: Tent },
-    { id: 'transport', label: 'Transport', icon: Bus },
     { id: 'hospital', label: 'Hospitals', icon: Info },
     { id: 'fuel', label: 'Fuel', icon: Navigation },
     { id: 'atm', label: 'Banks / ATMs', icon: Navigation },
@@ -67,7 +69,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
         if (activeCategory === 'hospital' && !(item.category === 'service' && item.subType === 'Hospital')) return false;
         if (activeCategory === 'fuel' && !(item.category === 'service' && item.subType === 'Fuel Station')) return false;
         if (activeCategory === 'atm' && !(item.category === 'service' && item.subType === 'Bank / ATM')) return false;
-        if (['accommodation', 'food', 'transport', 'attractions', 'activities', 'events', 'village'].includes(activeCategory)) {
+        if (['accommodation', 'food', 'transport', 'attractions', 'activities', 'shopping', 'events', 'village'].includes(activeCategory)) {
           if (item.category !== activeCategory) return false;
         }
       }
@@ -100,6 +102,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       case 'food': return 'bg-amber-500 ring-amber-300';
       case 'attractions': return 'bg-emerald-500 ring-emerald-300';
       case 'activities': return 'bg-indigo-500 ring-indigo-300';
+      case 'shopping': return 'bg-pink-600 ring-pink-300';
       case 'events': return 'bg-rose-500 ring-rose-300';
       case 'village': return 'bg-teal-700 ring-teal-300';
       case 'transport': return 'bg-blue-600 ring-blue-300';

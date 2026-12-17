@@ -5,6 +5,7 @@ import {
   TRANSPORT_ITEMS, 
   ATTRACTION_ITEMS, 
   ACTIVITY_ITEMS,
+  SHOPPING_ITEMS,
   ISLAND_REGIONS,
   HERO_IMAGE,
   CULTURE_IMAGE,
@@ -19,6 +20,7 @@ import {
   Bus, 
   MapPin, 
   Activity, 
+  ShoppingBag,
   Star, 
   ArrowRight, 
   ChevronLeft,
@@ -26,8 +28,23 @@ import {
   Plus, 
   Check, 
   Sparkles,
-  Phone
+  Phone,
+  Tag,
+  Compass,
+  Leaf,
+  MessageCircle,
+  Clock,
+  Heart
 } from 'lucide-react';
+import {
+  TRIP_STYLE_OPTIONS,
+  FIJI_DEALS,
+  REGION_GUIDES,
+  SUSTAINABILITY_INITIATIVES,
+  type TripStyleId
+} from '../data/fijiTravelData';
+
+type ExploreSection = 'directory' | 'deals' | 'regions' | 'sustainability';
 
 interface ExploreViewProps {
   onSelectItem: (item: ListingItem) => void;
@@ -35,6 +52,8 @@ interface ExploreViewProps {
   onToggleSave: (id: string) => void;
   onNavigateToMap: () => void;
   onBookItem: (item: ListingItem) => void;
+  onOpenDonate?: () => void;
+  onMessageItem?: (item: ListingItem) => void;
 }
 
 export const ExploreView: React.FC<ExploreViewProps> = ({
@@ -42,10 +61,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   savedIds,
   onToggleSave,
   onNavigateToMap,
-  onBookItem
+  onBookItem,
+  onOpenDonate,
+  onMessageItem
 }) => {
+  const [exploreSection, setExploreSection] = useState<ExploreSection>('directory');
   const [activeCategory, setActiveCategory] = useState<SubCategory>('all');
   const [selectedRegion, setSelectedRegion] = useState<IslandRegion>('all');
+  const [selectedTripStyle, setSelectedTripStyle] = useState<TripStyleId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeSubFilter, setActiveSubFilter] = useState<string>('all');
 
@@ -53,10 +76,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const categories: { id: SubCategory; label: string; icon: React.FC<{ className?: string }> }[] = [
     { id: 'all', label: 'All Fiji', icon: Sparkles },
     { id: 'accommodation', label: 'Accommodation', icon: Bed },
-    { id: 'food', label: 'Food & Nightlife', icon: Utensils },
     { id: 'transport', label: 'Transport', icon: Bus },
     { id: 'attractions', label: 'Attractions', icon: MapPin },
     { id: 'activities', label: 'Activities', icon: Activity },
+    { id: 'shopping', label: 'Shopping', icon: ShoppingBag },
+    { id: 'food', label: 'Food & Nightlife', icon: Utensils },
   ];
 
   // Specific sub-types based on activeCategory
@@ -72,6 +96,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         return ['all', 'Beaches', 'Waterfalls', 'Parks', 'Cultural Locations', 'Historical Sites'];
       case 'activities':
         return ['all', 'Diving', 'Surfing', 'Adventure Activities', 'Hiking', 'Sailing'];
+      case 'shopping':
+        return ['all', 'Local Entrepreneurs', 'Souvenirs'];
       default:
         return ['all'];
     }
@@ -81,10 +107,11 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
   const allListings = useMemo(() => {
     return [
       ...ACCOMMODATIONS,
-      ...FOOD_ITEMS,
       ...TRANSPORT_ITEMS,
       ...ATTRACTION_ITEMS,
-      ...ACTIVITY_ITEMS
+      ...ACTIVITY_ITEMS,
+      ...SHOPPING_ITEMS,
+      ...FOOD_ITEMS
     ];
   }, []);
 
@@ -106,6 +133,14 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         return false;
       }
 
+      // Trip style filter
+      if (selectedTripStyle !== 'all') {
+        const styleDef = TRIP_STYLE_OPTIONS.find((opt) => opt.id === selectedTripStyle);
+        if (styleDef && !styleDef.listingIds.includes(item.id)) {
+          return false;
+        }
+      }
+
       // Search query
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -117,7 +152,12 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
       return true;
     });
-  }, [allListings, activeCategory, activeSubFilter, selectedRegion, searchQuery]);
+  }, [allListings, activeCategory, activeSubFilter, selectedRegion, selectedTripStyle, searchQuery]);
+
+  const activeRegionGuide = useMemo(() => {
+    if (selectedRegion === 'all') return null;
+    return REGION_GUIDES.find((g) => g.regionId === selectedRegion) || null;
+  }, [selectedRegion]);
 
   const [activeAdIndex, setActiveAdIndex] = useState(0);
   const [isAdPaused, setIsAdPaused] = useState(false);
@@ -354,6 +394,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               <span>·</span>
               <button type="button" onClick={() => { setActiveCategory('activities'); setActiveSubFilter('Diving'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Shark Diving</button>
               <span>·</span>
+              <button type="button" onClick={() => { setActiveCategory('shopping'); setActiveSubFilter('all'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Local Shops &amp; Souvenirs</button>
+              <span>·</span>
               <button type="button" onClick={onNavigateToMap} className="text-[#38D4E8] hover:text-[#67E8F9] font-bold hover:underline flex items-center gap-1 cursor-pointer">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Interactive Map</span>
@@ -365,11 +407,296 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4">
-        
+
+        {/* fiji.travel Discovery Mode Bar */}
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          {[
+            { id: 'directory' as const, label: 'Explore Places', icon: Sparkles },
+            { id: 'deals' as const, label: 'Deals & Packages', icon: Tag },
+            { id: 'regions' as const, label: 'Island Guides', icon: Compass },
+            { id: 'sustainability' as const, label: 'Sustainable Travel', icon: Leaf },
+          ].map((sec) => {
+            const Icon = sec.icon;
+            const active = exploreSection === sec.id;
+            return (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setExploreSection(sec.id)}
+                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+                  active
+                    ? 'bg-[#051E26] text-[#5EEAD4] shadow-sm'
+                    : 'bg-white text-slate-700 hover:bg-[#E6FAF8] hover:text-[#0A5D6F] border border-slate-200/80'
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{sec.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* DEALS & HOLIDAY PACKAGES SECTION */}
+        {exploreSection === 'deals' && (
+          <div className="space-y-4 mb-6">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                  Fiji Holiday Deals &amp; Island Packages
+                </h2>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  Seasonal multi-night resort escapes, family kids-eat-free weeks, and bundled marine passes in USD.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setExploreSection('directory')}
+                className="text-xs font-bold text-[#0A5D6F] hover:underline cursor-pointer"
+              >
+                Browse All Listings →
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {FIJI_DEALS.map((deal) => {
+                const matched = allListings.find((item) => item.id === deal.listingId);
+                return (
+                  <div
+                    key={deal.id}
+                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row"
+                  >
+                    <div className="relative sm:w-48 h-44 sm:h-auto shrink-0 bg-slate-900">
+                      <img
+                        src={deal.image}
+                        alt={deal.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#1DE4C4] text-[#051E26] text-[11px] font-extrabold shadow-xs">
+                        {deal.savingsBadge}
+                      </span>
+                    </div>
+
+                    <div className="p-4 flex-1 flex flex-col justify-between">
+                      <div>
+                        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0A5D6F] mb-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          <span>{deal.duration}</span>
+                          <span>·</span>
+                          <span>{deal.travelWindow}</span>
+                        </div>
+                        <h3 className="font-heading font-extrabold text-base text-slate-900 leading-snug">
+                          {deal.title}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{deal.subtitle}</p>
+                        <ul className="mt-2.5 space-y-1 text-xs text-slate-700">
+                          {deal.inclusions.map((inc) => (
+                            <li key={inc} className="flex items-start gap-1.5">
+                              <Check className="w-3.5 h-3.5 text-[#02B9A7] shrink-0 mt-0.5" />
+                              <span>{inc}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] text-slate-400 line-through tabular-nums block">
+                            USD ${deal.originalUsd.toLocaleString()}
+                          </span>
+                          <span className="font-heading font-extrabold text-base text-[#0A5D6F] tabular-nums">
+                            USD ${deal.dealUsd.toLocaleString()}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {matched && (
+                            <button
+                              type="button"
+                              onClick={() => onSelectItem(matched)}
+                              className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                            >
+                              Details
+                            </button>
+                          )}
+                          {matched && (
+                            <button
+                              type="button"
+                              onClick={() => onBookItem(matched)}
+                              className="px-3.5 py-1.5 rounded-lg bg-fiji-gradient text-white text-xs font-bold shadow-xs cursor-pointer"
+                            >
+                              Book Deal
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ISLAND & REGION GUIDES SECTION */}
+        {exploreSection === 'regions' && (
+          <div className="space-y-4 mb-6">
+            <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+              <h2 className="font-heading font-extrabold text-lg sm:text-xl text-slate-900">
+                Places to Go — Fiji Island &amp; Region Guides
+              </h2>
+              <p className="text-xs text-slate-600 mt-0.5">
+                Compare flight and boat access from Nadi, ideal travel months, and top highlights across Fiji’s 7 island zones.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {REGION_GUIDES.map((guide) => (
+                <div
+                  key={guide.regionId}
+                  className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="relative aspect-[16/9] bg-slate-900 overflow-hidden">
+                      <img
+                        src={guide.image}
+                        alt={guide.name}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
+                      <h3 className="absolute bottom-3 left-3 right-3 font-heading font-extrabold text-base text-white drop-shadow">
+                        {guide.name}
+                      </h3>
+                    </div>
+
+                    <div className="p-4 space-y-2.5 text-xs">
+                      <p className="text-slate-700 leading-relaxed font-medium">{guide.tagline}</p>
+                      <div className="p-2.5 bg-slate-50 rounded-xl border border-slate-200/70 space-y-1.5">
+                        <div>
+                          <span className="font-bold text-[#0A5D6F]">Getting There: </span>
+                          <span className="text-slate-600">{guide.gettingThere}</span>
+                        </div>
+                        <div>
+                          <span className="font-bold text-[#0A5D6F]">Best Season: </span>
+                          <span className="text-slate-600">{guide.bestTimeToVisit}</span>
+                        </div>
+                        <div>
+                          <span className="font-bold text-[#0A5D6F]">Ideal For: </span>
+                          <span className="text-slate-600">{guide.idealFor}</span>
+                        </div>
+                      </div>
+                      <ul className="space-y-1 text-slate-600">
+                        {guide.highlights.map((h) => (
+                          <li key={h} className="flex items-center gap-1.5">
+                            <MapPin className="w-3 h-3 text-[#02B9A7] shrink-0" />
+                            <span>{h}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <div className="p-4 pt-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedRegion(guide.regionId);
+                        setExploreSection('directory');
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-fiji-gradient text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <span>Explore {guide.name.split(' ')[0]} Listings</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SUSTAINABLE TRAVEL & LOLOMA HOUR SECTION */}
+        {exploreSection === 'sustainability' && (
+          <div className="space-y-5 mb-6">
+            <div className="bg-gradient-to-r from-[#051E26] via-[#073844] to-[#0A5D6F] text-white rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="max-w-2xl">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5EEAD4]">
+                  Loloma Hour &amp; Eco-Tourism
+                </span>
+                <h2 className="font-heading font-extrabold text-xl sm:text-2xl text-white mt-1">
+                  Sustainable Travel Across Fiji’s 333 Islands
+                </h2>
+                <p className="text-xs sm:text-sm text-cyan-100/90 mt-1.5 leading-relaxed">
+                  Give back an hour to reef restoration, stay in community-owned villages, or support direct local recovery and rehabilitation programs.
+                </p>
+              </div>
+              {onOpenDonate && (
+                <button
+                  type="button"
+                  onClick={onOpenDonate}
+                  className="px-4 py-2.5 rounded-xl bg-[#1DE4C4] hover:bg-[#5EEAD4] text-[#051E26] text-xs font-extrabold flex items-center gap-2 shrink-0 cursor-pointer"
+                >
+                  <Heart className="w-4 h-4 fill-[#051E26]" />
+                  <span>Donate Now</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {SUSTAINABILITY_INITIATIVES.map((item) => {
+                const target = allListings.find((l) => l.id === item.targetListingId);
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="relative aspect-[16/10] bg-slate-900">
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-emerald-900/85 text-[#5EEAD4] text-[11px] font-bold">
+                          {item.tag}
+                        </span>
+                      </div>
+                      <div className="p-4 space-y-2">
+                        <h3 className="font-heading font-extrabold text-base text-slate-900">
+                          {item.title}
+                        </h3>
+                        <p className="text-xs text-slate-600 leading-relaxed">{item.summary}</p>
+                        <div className="p-2.5 bg-emerald-50 border border-emerald-200/80 rounded-xl text-[11px] font-semibold text-emerald-900">
+                          {item.impactMetric}
+                        </div>
+                      </div>
+                    </div>
+                    {target && (
+                      <div className="p-4 pt-0">
+                        <button
+                          type="button"
+                          onClick={() => onSelectItem(target)}
+                          className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-[#0A5D6F] text-white text-xs font-bold transition-colors cursor-pointer"
+                        >
+                          {item.actionLabel}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* DIRECTORY SECTION */}
+        {exploreSection === 'directory' && (
+          <>
         {/* Sticky Filter Bar */}
-        <div className="bg-white rounded-2xl p-2.5 sm:p-3 shadow-sm border border-slate-200/80 mb-4">
+        <div className="bg-white rounded-2xl p-2.5 sm:p-3 shadow-sm border border-slate-200/80 mb-4 space-y-2.5">
           {/* Main Category Tabs */}
-          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 border-b border-slate-100">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 pb-2.5 border-b border-slate-100">
             {categories.map((cat) => {
               const Icon = cat.icon;
               const isSelected = activeCategory === cat.id;
@@ -380,23 +707,47 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                     setActiveCategory(cat.id);
                     setActiveSubFilter('all');
                   }}
-                  className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap min-h-[40px] cursor-pointer ${
+                  className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap min-h-[38px] sm:min-h-[40px] cursor-pointer ${
                     isSelected
                       ? 'bg-fiji-gradient text-white shadow-sm shadow-[#0A5D6F]/20'
                       : 'bg-slate-50 text-slate-600 hover:bg-[#E6FAF8]/70 hover:text-[#0A5D6F] border border-slate-200/60'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                   <span>{cat.label}</span>
                 </button>
               );
             })}
           </div>
 
+          {/* Trip Style / Audience Collection Strip */}
+          <div className="flex flex-wrap items-center gap-1.5 pb-2 border-b border-slate-100">
+            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mr-1">
+              Trip Style:
+            </span>
+            {TRIP_STYLE_OPTIONS.map((style) => {
+              const active = selectedTripStyle === style.id;
+              return (
+                <button
+                  key={style.id}
+                  type="button"
+                  onClick={() => setSelectedTripStyle(style.id)}
+                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    active
+                      ? 'bg-[#051E26] text-[#5EEAD4]'
+                      : 'bg-slate-100 text-slate-600 hover:bg-[#E6FAF8] hover:text-[#0A5D6F]'
+                  }`}
+                >
+                  {style.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Sub-Filters and Island Region Selector */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
             {/* Sub-type pills */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <div className="flex flex-wrap items-center gap-1.5 py-0.5">
               {subFilterOptions.length > 1 && subFilterOptions.map((sub) => (
                 <button
                   key={sub}
@@ -430,10 +781,33 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
           </div>
         </div>
 
+        {/* Regional Guide Spotlight Card when a specific region is filtered */}
+        {activeRegionGuide && (
+          <div className="bg-white rounded-2xl p-4 border border-[#02B9A7]/35 shadow-xs mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#0A5D6F]">
+                Island Guide · {activeRegionGuide.name}
+              </div>
+              <p className="text-xs text-slate-700 mt-0.5">{activeRegionGuide.tagline}</p>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 mt-1.5">
+                <span><strong className="text-slate-700">Access:</strong> {activeRegionGuide.gettingThere}</span>
+                <span><strong className="text-slate-700">Best Season:</strong> {activeRegionGuide.bestTimeToVisit}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExploreSection('regions')}
+              className="px-3 py-1.5 rounded-lg bg-[#E6FAF8] text-[#0A5D6F] text-xs font-bold shrink-0 cursor-pointer self-start sm:self-center"
+            >
+              All 7 Island Guides
+            </button>
+          </div>
+        )}
+
         {/* Results Count & Quick View Bar */}
         <div className="flex items-center justify-between mb-4 px-1">
           <div className="text-xs sm:text-sm text-slate-500 font-medium">
-            Showing <span className="font-bold text-slate-900 tabular-nums">{filteredListings.length}</span> places & experiences
+            Showing <span className="font-bold text-slate-900 tabular-nums">{filteredListings.length}</span> places &amp; experiences
           </div>
           <button
             type="button"
@@ -453,7 +827,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             </div>
             <h3 className="font-heading font-bold text-lg text-slate-900 mb-1">No matches found</h3>
             <p className="text-xs text-slate-500 mb-4">
-              Try adjusting your search query, sub-filter, or island region to see more of Fiji.
+              Try adjusting your search query, trip style, sub-filter, or island region to see more of Fiji.
             </p>
             <button
               type="button"
@@ -461,6 +835,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                 setActiveCategory('all');
                 setActiveSubFilter('all');
                 setSelectedRegion('all');
+                setSelectedTripStyle('all');
                 setSearchQuery('');
               }}
               className="px-4 py-2 text-xs font-bold text-white bg-fiji-gradient hover:opacity-95 rounded-xl transition-all cursor-pointer"
@@ -478,7 +853,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               if (!cardImage) {
                 if (item.category === 'food') cardImage = DINING_IMAGE;
                 else if (item.category === 'activities') cardImage = REEF_IMAGE;
-                else if (item.category === 'attractions') cardImage = CULTURE_IMAGE;
+                else if (item.category === 'attractions' || item.category === 'shopping') cardImage = CULTURE_IMAGE;
                 else cardImage = HERO_IMAGE;
               }
 
@@ -570,7 +945,21 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 shrink-0">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {onMessageItem && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onMessageItem(item);
+                            }}
+                            title={`Message ${item.name}`}
+                            aria-label={`Message ${item.name}`}
+                            className="p-1.5 rounded-lg bg-[#E6FAF8] hover:bg-[#CCF4EF] text-[#0A5D6F] border border-[#02B9A7]/30 transition-colors cursor-pointer"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={(e) => {
@@ -593,6 +982,8 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
               );
             })}
           </div>
+        )}
+          </>
         )}
 
       </div>

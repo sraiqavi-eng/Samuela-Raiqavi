@@ -255,6 +255,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     }
     if (item) {
       setStep(1);
+      setAdults(item.category === 'shopping' ? 1 : 2);
+      setChildren(0);
       setConfirmedBooking(null);
       setPaymentMethod('credit_card');
       setPaymentChannel('mpaisa');
@@ -1012,7 +1014,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               {/* Option / Room / Package Selection */}
               <div>
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-2">
-                  Select {item.category === 'accommodation' ? 'Bure or Room Type' : item.category === 'food' ? 'Dining Option' : 'Tour Package / Ticket Tier'}
+                  Select {item.category === 'accommodation' ? 'Bure or Room Type' : item.category === 'food' ? 'Dining Option' : item.category === 'shopping' ? 'Local Craft / Gift Bundle' : 'Tour Package / Ticket Tier'}
                 </label>
                 <div className="space-y-2">
                   {availableOptions.map((opt) => {
@@ -1039,7 +1041,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             {opt.pricePerUnit === 0 ? 'Free' : `USD $${opt.pricePerUnit.toLocaleString()}`}
                           </div>
                           <span className="text-[10px] text-slate-400">
-                            {opt.pricePerUnit === 0 ? '' : item.category === 'accommodation' ? '/ night' : '/ person'}
+                            {opt.pricePerUnit === 0 ? '' : item.category === 'accommodation' ? '/ night' : item.category === 'shopping' ? '/ bundle' : '/ person'}
                           </span>
                         </div>
                       </div>
@@ -1052,7 +1054,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    {item.category === 'accommodation' ? 'Check-in Date' : 'Travel / Activity Date'}
+                    {item.category === 'accommodation' ? 'Check-in Date' : item.category === 'shopping' ? 'Pickup / Shop Visit Date' : 'Travel / Activity Date'}
                   </label>
                   <div className="relative">
                     <input
@@ -1107,11 +1109,11 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 )}
               </div>
 
-              {/* Guest Counts */}
-              <div className="grid grid-cols-2 gap-3 pt-2">
+              {/* Guest / Bundle Counts */}
+              <div className={`grid gap-3 pt-2 ${item.category === 'shopping' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Adults (12+)
+                    {item.category === 'shopping' ? 'Bundle Quantity' : 'Adults (12+)'}
                   </label>
                   <div className="flex items-center bg-slate-50 rounded-xl border border-slate-300 px-3 py-1.5 justify-between">
                     <button
@@ -1132,28 +1134,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Children (0-11)
-                  </label>
-                  <div className="flex items-center bg-slate-50 rounded-xl border border-slate-300 px-3 py-1.5 justify-between">
-                    <button
-                      type="button"
-                      onClick={() => setChildren(prev => Math.max(0, prev - 1))}
-                      className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-200"
-                    >
-                      -
-                    </button>
-                    <span className="font-extrabold text-sm text-slate-900 tabular-nums">{children}</span>
-                    <button
-                      type="button"
-                      onClick={() => setChildren(prev => prev + 1)}
-                      className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-200"
-                    >
-                      +
-                    </button>
+                {item.category !== 'shopping' && (
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Children (0-11)
+                    </label>
+                    <div className="flex items-center bg-slate-50 rounded-xl border border-slate-300 px-3 py-1.5 justify-between">
+                      <button
+                        type="button"
+                        onClick={() => setChildren(prev => Math.max(0, prev - 1))}
+                        className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-200"
+                      >
+                        -
+                      </button>
+                      <span className="font-extrabold text-sm text-slate-900 tabular-nums">{children}</span>
+                      <button
+                        type="button"
+                        onClick={() => setChildren(prev => prev + 1)}
+                        className="w-7 h-7 rounded-lg bg-white shadow-sm flex items-center justify-center font-bold text-slate-700 hover:bg-slate-200"
+                      >
+                        +
+                      </button>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Clean Customer Total Display */}

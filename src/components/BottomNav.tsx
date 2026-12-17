@@ -15,16 +15,16 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 }) => {
   const tabs: { id: MainTab; label: string; icon: React.FC<{ className?: string }>; badge?: number }[] = [
     { id: 'explore', label: 'Explore', icon: Compass },
-    { id: 'map', label: 'Fiji Map', icon: MapPin },
-    { id: 'events', label: 'Haps / Events', icon: Calendar },
+    { id: 'map', label: 'Map', icon: MapPin },
+    { id: 'events', label: 'Events', icon: Calendar },
     { id: 'villages', label: 'Villages', icon: Tent },
-    { id: 'essentials', label: 'Essentials', icon: Info },
+    { id: 'essentials', label: 'Info', icon: Info },
     { id: 'itinerary', label: 'My Trip', icon: Bookmark, badge: savedCount }
   ];
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg pb-safe">
-      <div className="max-w-md md:max-w-xl mx-auto grid grid-cols-6 items-center h-16 px-1">
+      <div className="max-w-lg mx-auto grid grid-cols-6 items-center h-16 px-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = currentTab === tab.id;

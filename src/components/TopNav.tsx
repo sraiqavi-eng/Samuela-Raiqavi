@@ -14,6 +14,7 @@ interface TopNavProps {
 }
 
 export const TopNav: React.FC<TopNavProps> = ({
+  currentTab,
   onTabChange,
   savedCount,
   onOpenSearch,

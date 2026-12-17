@@ -4,6 +4,7 @@ import {
   ACTIVITY_ITEMS,
   EVENTS_DATA,
   FOOD_ITEMS,
+  SHOPPING_ITEMS,
   TRANSPORT_ITEMS,
   VILLAGES_DIRECTORY,
 } from '../data/fijiData';
@@ -82,6 +83,7 @@ function buildVendorCatalog(): VendorRow[] {
     { label: 'Accommodation', items: ACCOMMODATIONS },
     { label: 'Dining & Bars', items: FOOD_ITEMS },
     { label: 'Activities & Tours', items: ACTIVITY_ITEMS },
+    { label: 'Shopping & Souvenirs', items: SHOPPING_ITEMS },
     { label: 'Transport', items: TRANSPORT_ITEMS },
     { label: 'Villages', items: VILLAGES_DIRECTORY },
     { label: 'Events', items: EVENTS_DATA },

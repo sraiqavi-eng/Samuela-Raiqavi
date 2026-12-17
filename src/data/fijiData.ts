@@ -7,9 +7,17 @@ import {
   EventItem,
   VillageItem,
   EssentialServiceItem,
+  ShoppingItem,
   ListingItem,
   PhraseItem
 } from '../types';
+
+import shopPureFijiImg from '../assets/images/places/shop_1_coconut_botanicals.jpg';
+import shopMasiTapaImg from '../assets/images/places/shop_2_masi_tapa_cloth.jpg';
+import shopSavusavuPearlsImg from '../assets/images/places/shop_3_savusavu_pearl.jpg';
+import shopTanoaPotteryImg from '../assets/images/places/shop_4_tanoa_fijian_crafts.jpg';
+import shopKavaCocoaImg from '../assets/images/places/shop_5_fiji_cacao_kava.jpg';
+import shopSuvaBulaImg from '../assets/images/places/shop_6_suva_curios_crafts.jpg';
 
 import heroMamanucaImg from '../assets/images/places/hero_mamanuca_islands.jpg';
 import cultureKavaCeremonyImg from '../assets/images/places/culture_kava_ceremony.jpg';
@@ -1241,12 +1249,160 @@ export const FIJIAN_PHRASES: PhraseItem[] = [
   }
 ];
 
+export const SHOPPING_ITEMS: ShoppingItem[] = [
+  {
+    id: 'shop-1',
+    name: 'Niu & Na Vosa Botanical Studio',
+    category: 'shopping',
+    subType: 'Local Entrepreneurs',
+    islandRegion: 'suva-east',
+    locationName: 'Vatuwaqa Artisan Hub, Suva',
+    coordinates: { x: 70, y: 70, lat: -18.132, lng: 178.449 },
+    description: 'Fijian women-owned botanical workshop pressing wild-harvested virgin coconut oil, dilo nut skin elixirs, and small-batch dalo-lime and ginger soaps wrapped in natural kraft paper.',
+    image: shopPureFijiImg,
+    specialty: 'Cold-Pressed Coconut & Dilo Oils, Handmade Botanical Soaps',
+    founderNote: 'Founded by Suva sisters sourcing cold-pressed nuts directly from outer-island growers.',
+    priceLevel: '$$',
+    priceEstimate: 'USD $12 - $65 per gift set',
+    rating: 4.9,
+    reviewsCount: 312,
+    hours: 'Mon - Sat · 9:00 AM - 5:00 PM',
+    contact: {
+      phone: '+679 338 4120',
+      email: 'orders@niunavosafiji.com',
+      address: 'Karsanji Street, Vatuwaqa, Suva'
+    },
+    features: ['100% Fijian-Owned', 'Zero Synthetic Fragrance', 'Airport-Friendly Carry-On Packs']
+  },
+  {
+    id: 'shop-2',
+    name: 'Bulanamu Masi & Woven Craft Stall',
+    category: 'shopping',
+    subType: 'Souvenirs',
+    islandRegion: 'viti-levu-west',
+    locationName: 'Nadi Town Handicraft Market',
+    coordinates: { x: 30, y: 55, lat: -17.801, lng: 177.416 },
+    description: 'Family-run craft stall offering hand-beaten mulberry masi (tapa) cloth stenciled with traditional geometric motifs, intricately woven voivoi pandanus totes, and cowrie shell jewellery.',
+    image: shopMasiTapaImg,
+    specialty: 'Authentic Masi Tapa Cloth, Voivoi Baskets & Shell Jewellery',
+    founderNote: 'Supporting village weavers across Ba, Vatulele, and Lau for three generations.',
+    priceLevel: '$$',
+    priceEstimate: 'USD $10 - $120 per craft',
+    rating: 4.8,
+    reviewsCount: 445,
+    hours: 'Mon - Sat · 8:00 AM - 5:30 PM',
+    contact: {
+      phone: '+679 670 8842',
+      email: 'bulanamu.crafts@fijihaps.com',
+      address: 'Market Road Handicraft Arcade, Nadi'
+    },
+    features: ['Hand-Printed Mulberry Tapa', 'Natural Plant Dyes', 'Biosecurity-Cleared Natural Fibres']
+  },
+  {
+    id: 'shop-3',
+    name: 'Savusavu Lagoon Pearl Collective',
+    category: 'shopping',
+    subType: 'Local Entrepreneurs',
+    islandRegion: 'vanua-levu',
+    locationName: 'Savusavu Bay Marina, Vanua Levu',
+    coordinates: { x: 75, y: 35, lat: -16.779, lng: 179.336 },
+    description: 'Independent marine pearl studio showcasing rare natural bronze, pistachio, and deep lagoon pearls sustainably cultivated in nutrient-rich Savusavu waters.',
+    image: shopSavusavuPearlsImg,
+    specialty: 'Certified Fijian Lagoon Pearls & Bespoke Pendants',
+    founderNote: 'Partnering directly with Vanua Levu coastal villages for regenerative reef oyster farming.',
+    priceLevel: '$$$$',
+    priceEstimate: 'USD $85 - $680 per piece',
+    rating: 5.0,
+    reviewsCount: 198,
+    hours: 'Mon - Sat · 9:30 AM - 4:30 PM',
+    contact: {
+      phone: '+679 885 3390',
+      email: 'studio@savusavupearls.com',
+      address: 'Main Waterfront Street, Savusavu'
+    },
+    features: ['Origin-Certified Fiji Pearls', 'Farm Tour Add-On Available', 'Custom Gold & Silver Settings']
+  },
+  {
+    id: 'shop-4',
+    name: 'Lawai Pottery & Vesi Tanoa Carvers',
+    category: 'shopping',
+    subType: 'Souvenirs',
+    islandRegion: 'coral-coast',
+    locationName: 'Lawai Village, Sigatoka Valley',
+    coordinates: { x: 37, y: 75, lat: -18.149, lng: 177.523 },
+    description: 'Living craft cooperative preserving ancient open-fired terracotta pottery alongside master woodcarvers shaping ceremonial four-legged vesi kava tanoa bowls and decorative war clubs.',
+    image: shopTanoaPotteryImg,
+    specialty: 'Hand-Coiled Terracotta Pottery & Carved Vesi Tanoa Bowls',
+    founderNote: 'Direct village workshop where 100% of sales support Lawai artisan families.',
+    priceLevel: '$$',
+    priceEstimate: 'USD $15 - $165 per piece',
+    rating: 4.9,
+    reviewsCount: 520,
+    hours: 'Mon - Sat · 8:30 AM - 4:30 PM',
+    contact: {
+      phone: '+679 650 2219',
+      email: 'carvers@lawaicoop.fj',
+      address: 'Lawai Village Craft Hall, Sigatoka'
+    },
+    features: ['Live Carving Demonstrations', 'Safe Overseas Timber Packaging', 'Village Artisan Cooperative']
+  },
+  {
+    id: 'shop-5',
+    name: 'Fijian Roots Kava & Pure Cocoa Co.',
+    category: 'shopping',
+    subType: 'Local Entrepreneurs',
+    islandRegion: 'coral-coast',
+    locationName: 'Pacific Harbour Arts Village',
+    coordinates: { x: 56, y: 75, lat: -18.254, lng: 178.067 },
+    description: 'Gourmet Fijian pantry store founded by local agricultural entrepreneurs featuring single-origin Savusavu noble yaqona kava, 70% Trinitario dark chocolate, and wild rainforest honey.',
+    image: shopKavaCocoaImg,
+    specialty: 'Noble Yaqona Kava Pouches, Single-Origin Chocolate & Raw Honey',
+    founderNote: 'Direct-trade farm collective uplifting smallholder kava and cacao growers in Cakaudrove.',
+    priceLevel: '$$',
+    priceEstimate: 'USD $14 - $55 per gift bundle',
+    rating: 4.9,
+    reviewsCount: 287,
+    hours: 'Daily · 9:00 AM - 6:00 PM',
+    contact: {
+      phone: '+679 345 2190',
+      email: 'hello@fijianrootsco.com',
+      address: 'Arts Village Courtyard, Pacific Harbour'
+    },
+    features: ['100% Noble Waka & Lewena Kava', 'Customs-Sealed Travel Pouches', 'Bean-to-Bar Tasting Counter']
+  },
+  {
+    id: 'shop-6',
+    name: 'Suva Curio & Bula Wear Collective',
+    category: 'shopping',
+    subType: 'Souvenirs',
+    islandRegion: 'suva-east',
+    locationName: 'Cumming Street, Suva CBD',
+    coordinates: { x: 67, y: 71, lat: -18.140, lng: 178.424 },
+    description: 'Vibrant heritage boutique curating hand-block-printed Fijian Bula shirts, tailored sulu-i-ra wraps, woven pandanus sun hats, carved wooden masks, and keepsake magnets.',
+    image: shopSuvaBulaImg,
+    specialty: 'Hand-Printed Bula Wear, Woven Hats & Island Keepsakes',
+    founderNote: 'Bringing together 14 independent Suva textile printers and woodworkers under one roof.',
+    priceLevel: '$',
+    priceEstimate: 'USD $12 - $80 per item',
+    rating: 4.7,
+    reviewsCount: 364,
+    hours: 'Mon - Sat · 8:30 AM - 5:30 PM',
+    contact: {
+      phone: '+679 331 5520',
+      email: 'shop@suvabula.com.fj',
+      address: '42 Cumming Street, Suva'
+    },
+    features: ['Local Textile Printers', 'Custom Tailoring in 24 Hours', 'Gift Wrapping Included']
+  }
+];
+
 export const ALL_LISTINGS: ListingItem[] = [
   ...ACCOMMODATIONS,
   ...FOOD_ITEMS,
   ...TRANSPORT_ITEMS,
   ...ATTRACTION_ITEMS,
   ...ACTIVITY_ITEMS,
+  ...SHOPPING_ITEMS,
   ...EVENTS_DATA,
   ...VILLAGES_DIRECTORY,
   ...ESSENTIAL_SERVICES

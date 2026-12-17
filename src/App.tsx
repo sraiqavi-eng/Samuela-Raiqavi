@@ -29,6 +29,7 @@ import { DonateModal, type VerifiedDonationReceipt } from './components/DonateMo
 import { OwnerBackendModal } from './components/OwnerBackendModal';
 import { GoogleWorkspaceModal } from './components/GoogleWorkspaceModal';
 import { LegalModal, type LegalTab } from './components/LegalModal';
+import { FloatingMessagesWidget } from './components/FloatingMessagesWidget';
 import { BrandLogo } from './components/BrandLogo';
 import { Landmark, AlertCircle, X } from 'lucide-react';
 
@@ -90,6 +91,8 @@ export default function App() {
   });
   const [isWorkspaceModalOpen, setIsWorkspaceModalOpen] = useState(false);
   const [isDonateOpen, setIsDonateOpen] = useState(false);
+  const [isMessagesOpen, setIsMessagesOpen] = useState(false);
+  const [chatTargetListing, setChatTargetListing] = useState<ListingItem | null>(null);
   const [verifiedDonationReceipt, setVerifiedDonationReceipt] = useState<VerifiedDonationReceipt | null>(null);
   const [legalModalTab, setLegalModalTab] = useState<LegalTab | null>(null);
   const [verifiedCheckoutBooking, setVerifiedCheckoutBooking] = useState<BookingRecord | null>(null);
@@ -377,6 +380,15 @@ export default function App() {
     setBookings(prev => prev.filter(b => b.id !== id));
   };
 
+  const handleLoadTemplateIds = (listingIds: string[]) => {
+    setSavedIds(prev => Array.from(new Set([...prev, ...listingIds])));
+  };
+
+  const handleOpenMessageForListing = (item: ListingItem) => {
+    setChatTargetListing(item);
+    setIsMessagesOpen(true);
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans selection:bg-[#05758C] selection:text-white">
       
@@ -425,6 +437,11 @@ export default function App() {
             onToggleSave={handleToggleSave}
             onNavigateToMap={() => setCurrentTab('map')}
             onBookItem={handleOpenBooking}
+            onOpenDonate={() => {
+              setVerifiedDonationReceipt(null);
+              setIsDonateOpen(true);
+            }}
+            onMessageItem={handleOpenMessageForListing}
           />
         )}
 
@@ -470,6 +487,7 @@ export default function App() {
             bookings={bookings}
             onCancelBooking={handleCancelBooking}
             onOpenGoogleWorkspace={() => setIsWorkspaceModalOpen(true)}
+            onLoadTemplateIds={handleLoadTemplateIds}
           />
         )}
       </main>
@@ -489,6 +507,7 @@ export default function App() {
         onToggleSave={handleToggleSave}
         onNavigateToMapWithPin={handleNavigateToMapWithPin}
         onBookItem={handleOpenBooking}
+        onMessageItem={handleOpenMessageForListing}
       />
 
       {/* In-App Direct Booking Engine Modal */}
@@ -554,6 +573,18 @@ export default function App() {
         isOpen={Boolean(legalModalTab)}
         initialTab={legalModalTab || 'terms'}
         onClose={() => setLegalModalTab(null)}
+      />
+
+      {/* Floating Bottom-Right Corner Instant Messaging Launcher & Popup Window */}
+      <FloatingMessagesWidget
+        isOpen={isMessagesOpen}
+        onToggleOpen={() => setIsMessagesOpen((prev) => !prev)}
+        onClose={() => {
+          setIsMessagesOpen(false);
+          setChatTargetListing(null);
+        }}
+        initialListing={chatTargetListing}
+        onClearInitialListing={() => setChatTargetListing(null)}
       />
 
       {/* Discrete Footer with Brand Logo & Operator Portal Access */}

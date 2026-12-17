@@ -12,7 +12,8 @@ export type SubCategory =
   | 'food'
   | 'transport'
   | 'attractions'
-  | 'activities';
+  | 'activities'
+  | 'shopping';
 
 export type IslandRegion = 
   | 'all'
@@ -27,7 +28,7 @@ export type IslandRegion =
 export interface BaseListing {
   id: string;
   name: string;
-  category: 'accommodation' | 'food' | 'transport' | 'attractions' | 'activities' | 'events' | 'village' | 'service';
+  category: 'accommodation' | 'food' | 'transport' | 'attractions' | 'activities' | 'shopping' | 'events' | 'village' | 'service';
   subType: string;
   islandRegion: IslandRegion;
   locationName: string;
@@ -118,12 +119,20 @@ export interface EssentialServiceItem extends BaseListing {
   emergencyNumber?: string;
 }
 
+export interface ShoppingItem extends BaseListing {
+  category: 'shopping';
+  subType: 'Local Entrepreneurs' | 'Souvenirs';
+  specialty?: string;
+  founderNote?: string;
+}
+
 export type ListingItem = 
   | AccommodationItem 
   | FoodItem 
   | TransportItem 
   | AttractionItem 
   | ActivityItem 
+  | ShoppingItem
   | EventItem 
   | VillageItem 
   | EssentialServiceItem;

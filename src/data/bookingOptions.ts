@@ -173,6 +173,32 @@ const LISTING_OPTIONS_MAP: Record<string, BookingOptionSpec[]> = {
   'event-6': [
     { name: 'Bula Festival Grounds Pass', pricePerUnit: withMarkup(5), description: 'Full evening festival access at Prince Charles Park' },
   ],
+
+  // Shopping: Local Entrepreneurs & Souvenirs (rates = vendor rate converted to USD + 5%)
+  'shop-1': [
+    { name: 'Botanical Gift Duo (Coconut Oil + Soap)', pricePerUnit: withMarkup(45), description: 'Cold-pressed 200ml virgin coconut oil + handmade botanical soap bar' },
+    { name: 'Suva Spa Collection Hamper', pricePerUnit: withMarkup(135), description: 'Full coconut & dilo skincare collection wrapped in woven pandanus gift box' },
+  ],
+  'shop-2': [
+    { name: 'Hand-Printed Masi Tapa Wall Piece', pricePerUnit: withMarkup(65), description: 'Authentic mulberry barkcloth wall hanging with traditional geometric stencils' },
+    { name: 'Voivoi Woven Tote & Shell Set', pricePerUnit: withMarkup(110), description: 'Artisan woven pandanus carry tote paired with handmade Fijian shell necklace' },
+  ],
+  'shop-3': [
+    { name: 'Savusavu Lagoon Pearl Pendant (Single)', pricePerUnit: withMarkup(290), description: 'Certified natural Fijian lagoon pearl pendant with origin certificate' },
+    { name: 'Private Pearl Farm Tour & Pendant Credit', pricePerUnit: withMarkup(480), description: 'Guided Savusavu lagoon pearl farm boat tour plus USD $150 studio credit' },
+  ],
+  'shop-4': [
+    { name: 'Hand-Coiled Lawai Terracotta Vessel', pricePerUnit: withMarkup(55), description: 'Traditional open-fired clay cooking pot or decorative centerpiece' },
+    { name: 'Carved Vesi Wood Tanoa Bowl (Medium)', pricePerUnit: withMarkup(220), description: 'Four-legged ceremonial kava bowl carved from solid Fijian vesi hardwood' },
+  ],
+  'shop-5': [
+    { name: 'Noble Yaqona & Cocoa Tasting Pack', pricePerUnit: withMarkup(48), description: '250g noble waka kava pouch, 2 single-origin dark chocolate bars & raw honey' },
+    { name: 'Gourmet Fiji Pantry Export Bundle', pricePerUnit: withMarkup(115), description: 'Customs-sealed export gift box of noble kava, 4 cacao bars & rainforest honey' },
+  ],
+  'shop-6': [
+    { name: 'Hand-Block-Printed Bula Shirt or Sulu', pricePerUnit: withMarkup(58), description: 'Locally printed 100% cotton island Bula shirt or traditional sulu-i-ra wrap' },
+    { name: 'Suva Heritage Keepsake Bundle', pricePerUnit: withMarkup(125), description: 'Woven pandanus sun hat, Bula wrap & hand-carved timber souvenir set' },
+  ],
 };
 
 export function getBookingOptionsForListing(listingId: string, category: string): BookingOptionSpec[] {
@@ -220,7 +246,9 @@ export function calculateAuthoritativeBookingPricing(params: {
   const totalPriceFjd =
     params.category === 'accommodation'
       ? Math.round(chosenOption.pricePerUnit * nights)
-      : Math.round(chosenOption.pricePerUnit * (adults + children * 0.5));
+      : params.category === 'shopping'
+        ? Math.round(chosenOption.pricePerUnit * adults)
+        : Math.round(chosenOption.pricePerUnit * (adults + children * 0.5));
 
   const amountDueTodayFjd =
     params.paymentMethod === 'deposit_online_balance_arrival'

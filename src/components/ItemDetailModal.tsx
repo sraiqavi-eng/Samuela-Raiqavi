@@ -14,7 +14,8 @@ import {
   Sparkles, 
   Share2, 
   ShieldCheck,
-  Send
+  Send,
+  MessageCircle
 } from 'lucide-react';
 import { HERO_IMAGE, DINING_IMAGE, CULTURE_IMAGE, REEF_IMAGE, VILLAGE_IMAGE } from '../data/fijiData';
 
@@ -25,6 +26,7 @@ interface ItemDetailModalProps {
   onToggleSave: (id: string) => void;
   onNavigateToMapWithPin: (id: string) => void;
   onBookItem: (item: ListingItem) => void;
+  onMessageItem?: (item: ListingItem) => void;
 }
 
 export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
@@ -33,7 +35,8 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
   isSaved,
   onToggleSave,
   onNavigateToMapWithPin,
-  onBookItem
+  onBookItem,
+  onMessageItem
 }) => {
   const [inquirySent, setInquirySent] = useState(false);
   const [inquiryName, setInquiryName] = useState('');
@@ -48,7 +51,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
     if (item.category === 'food') modalImage = DINING_IMAGE;
     else if (item.category === 'activities') modalImage = REEF_IMAGE;
     else if (item.category === 'village') modalImage = VILLAGE_IMAGE;
-    else if (item.category === 'attractions') modalImage = CULTURE_IMAGE;
+    else if (item.category === 'attractions' || item.category === 'shopping') modalImage = CULTURE_IMAGE;
     else modalImage = HERO_IMAGE;
   }
 
@@ -220,6 +223,21 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             </div>
           )}
 
+          {/* Shopping Specialty & Local Founder Story */}
+          {item.category === 'shopping' && (item.specialty || item.founderNote) && (
+            <div className="bg-teal-50/70 p-3.5 rounded-2xl border border-teal-200/80 space-y-1.5 text-xs text-slate-800">
+              {item.specialty && (
+                <div>
+                  <span className="font-bold text-[#0A5D6F]">Specialty: </span>
+                  <span>{item.specialty}</span>
+                </div>
+              )}
+              {item.founderNote && (
+                <p className="text-slate-600 leading-relaxed">{item.founderNote}</p>
+              )}
+            </div>
+          )}
+
           {/* Event Venue & Dates */}
           {'venue' in item && item.venue && (
             <div className="bg-rose-50/70 p-3.5 rounded-2xl border border-rose-200 space-y-1 text-xs text-rose-950">
@@ -280,7 +298,7 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
                 Instant Confirmation
               </span>
               <h5 className="font-heading font-bold text-sm text-white">
-                Book This {item.category === 'accommodation' ? 'Stay' : item.category === 'food' ? 'Table' : 'Experience'} Directly
+                Book This {item.category === 'accommodation' ? 'Stay' : item.category === 'food' ? 'Table' : item.category === 'shopping' ? 'Local Shop Bundle' : 'Experience'} Directly
               </h5>
               <p className="text-[11px] text-cyan-100/85">
                 Official e-Ticket issued instantly · Pay in full or 30% deposit online.
@@ -298,12 +316,25 @@ export const ItemDetailModal: React.FC<ItemDetailModalProps> = ({
             </button>
           </div>
 
-          {/* Inquiry Simulation Box */}
-          <div className="pt-1">
+          {/* Live Chat & Inquiry Controls */}
+          <div className="pt-1 space-y-2">
+            {onMessageItem && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onMessageItem(item);
+                }}
+                className="w-full py-3 bg-[#E6FAF8] hover:bg-[#CCF4EF] text-[#0A5D6F] border border-[#02B9A7]/35 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Instant Message {item.name} Live</span>
+              </button>
+            )}
             {!showInquiryForm ? (
               <button
                 onClick={() => setShowInquiryForm(true)}
-                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-2"
+                className="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send Direct Inquiry / Reservation Request</span>
