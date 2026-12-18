@@ -113,7 +113,7 @@ export default function App() {
       const hostname = window.location.hostname.toLowerCase();
       const origin =
         hostname === 'fijihaps.com' || hostname === 'www.fijihaps.com'
-          ? 'https://www.fijihaps.com'
+          ? `https://${hostname}`
           : window.location.origin;
       const canonicalUrl = origin + window.location.pathname;
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');

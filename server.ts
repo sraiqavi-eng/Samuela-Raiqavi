@@ -63,12 +63,12 @@ app.use((req, res, next) => {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
 
-  // Enforce HTTPS and canonical www.fijihaps.com on custom domain GET/HEAD requests
+  // Enforce HTTPS on custom domains without breaking apex access while www SSL is unmapped
   const isSafeRedirectMethod = req.method === 'GET' || req.method === 'HEAD';
   const isHealthCheck = req.path === '/api/health';
   if (isSafeRedirectMethod && !isHealthCheck) {
-    if (rawHost === 'fijihaps.com' || (rawHost === 'www.fijihaps.com' && !isHttps)) {
-      return res.redirect(301, `https://www.fijihaps.com${req.originalUrl}`);
+    if ((rawHost === 'fijihaps.com' || rawHost === 'www.fijihaps.com') && !isHttps) {
+      return res.redirect(301, `https://${rawHost}${req.originalUrl}`);
     }
     if (
       process.env.NODE_ENV === 'production' &&
@@ -1475,7 +1475,7 @@ function getCheckoutBaseUrl(req: express.Request): string {
         parsed.hostname.endsWith('.fijihaps.com');
       if (isAllowedHost) {
         if (parsed.hostname === 'fijihaps.com' || parsed.hostname === 'www.fijihaps.com') {
-          return 'https://www.fijihaps.com';
+          return `https://${parsed.hostname}`;
         }
         return parsed.origin;
       }
@@ -4381,13 +4381,13 @@ app.post('/api/bookings', requireOwnerAuth, async (req, res) => {
 function getSeoBaseUrl(req: express.Request): string {
   const reqHostname = (req.get('host') || '').split(':')[0].toLowerCase();
   if (reqHostname === 'fijihaps.com' || reqHostname === 'www.fijihaps.com') {
-    return 'https://www.fijihaps.com';
+    return `https://${reqHostname}`;
   }
   if (process.env.APP_URL && process.env.APP_URL.includes('fijihaps.com')) {
-    return 'https://www.fijihaps.com';
+    return process.env.APP_URL.replace(/\/+$/, '');
   }
   if (process.env.NODE_ENV === 'production') {
-    return 'https://www.fijihaps.com';
+    return 'https://fijihaps.com';
   }
   return (
     process.env.APP_URL?.replace(/\/+$/, '') ||
