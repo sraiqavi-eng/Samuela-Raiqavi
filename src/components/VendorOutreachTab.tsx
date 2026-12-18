@@ -58,9 +58,9 @@ const DEFAULT_SUBJECT =
 
 const DEFAULT_BODY = `Bula {{vendorName}} Team,
 
-I am reaching out as the Founder of FIJI HAPS (https://fijihaps.com/), Fiji's curated travel discovery and direct-booking platform connecting international travelers with authentic resorts, dining, island tours, transport, and village experiences across Fiji.
+I am reaching out as the Founder of FIJI HAPS (https://www.fijihaps.com/), Fiji's curated travel discovery and direct-booking platform connecting international travelers with authentic resorts, dining, island tours, transport, and village experiences across Fiji.
 
-We currently feature {{vendorName}} ({{location}}) under {{category}} on fijihaps.com and would like to formalize our official commercial partnership so we can route confirmed guest reservations directly to your reservations desk.
+We currently feature {{vendorName}} ({{location}}) under {{category}} on www.fijihaps.com and would like to formalize our official commercial partnership so we can route confirmed guest reservations directly to your reservations desk.
 
 Proposed Partnership Terms:
 • Revenue Split: 90% direct operator share to {{vendorName}} / 10% platform booking commission to FIJI HAPS.
@@ -76,7 +76,7 @@ Vinaka vakalevu, and we look forward to sending guests your way.
 
 Warm regards,
 FIJI HAPS Management
-https://fijihaps.com/`;
+https://www.fijihaps.com/`;
 
 function buildVendorCatalog(): VendorRow[] {
   const groups: Array<{ label: string; items: Array<any> }> = [

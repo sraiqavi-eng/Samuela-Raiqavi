@@ -19,7 +19,11 @@ import shopTanoaPotteryImg from '../assets/images/places/shop_4_tanoa_fijian_cra
 import shopKavaCocoaImg from '../assets/images/places/shop_5_fiji_cacao_kava.jpg';
 import shopSuvaBulaImg from '../assets/images/places/shop_6_suva_curios_crafts.jpg';
 
-import heroMamanucaImg from '../assets/images/places/hero_mamanuca_islands.jpg';
+import heroFijiLagoonImg from '../assets/images/places/hero_fiji_lagoon.jpg';
+import heroNavalaVillageBuresImg from '../assets/images/places/hero_navala_village_bures.jpg';
+import heroFijiWaterfallGorgeImg from '../assets/images/places/hero_fiji_waterfall_gorge.jpg';
+import heroKoroyanituMountainsImg from '../assets/images/places/hero_koroyanitu_mountains.jpg';
+import heroFijiansSmilingImg from '../assets/images/places/hero_fijians_smiling.jpg';
 import cultureKavaCeremonyImg from '../assets/images/places/culture_kava_ceremony.jpg';
 import reefYasawaCoralImg from '../assets/images/places/reef_yasawa_coral.jpg';
 import fijiLovoFeastImg from '../assets/images/places/fiji_lovo_feast.jpg';
@@ -69,7 +73,51 @@ import villageViseiseiImg from '../assets/images/places/village_viseisei.jpg';
 import villageDolphinsImg from '../assets/images/places/village_dolphins.jpg';
 import villageDatelineTaveuniImg from '../assets/images/places/village_dateline_taveuni.jpg';
 
-export const HERO_IMAGE = heroMamanucaImg;
+export const HERO_IMAGE = heroFijiLagoonImg;
+export const HERO_SCENES = [
+  {
+    id: 'shore',
+    image: heroFijiLagoonImg,
+    label: 'Monuriki Island Lagoon & Beach, Mamanucas',
+    alt: 'Monuriki Island turquoise lagoon and white sand beach in Fiji',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'village-bures',
+    image: heroNavalaVillageBuresImg,
+    label: 'Navala Village Bures & Highland Peaks, Ba',
+    alt: 'Master wide shot of traditional thatched Fijian bures in Navala Village framed by green mountains',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'waterfall',
+    image: heroFijiWaterfallGorgeImg,
+    label: 'Emerald Canyon Waterfall, Interior Viti Levu',
+    alt: 'Scenic Fijian waterfall cascading down lush rainforest canyon walls into an emerald river gorge',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'mountains-forest',
+    image: heroKoroyanituMountainsImg,
+    label: 'Koroyanitu Mountains & Rainforest Interior',
+    alt: 'Panoramic Fiji interior mountain ridges, tropical forest trail, and highland valley',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'town',
+    image: eventSuvaMarketImg,
+    label: 'Suva Municipal Market & Town Life',
+    alt: 'Bustling stalls and colourful atmosphere at Suva Municipal Market in Fiji capital city',
+    objectPosition: 'object-center',
+  },
+  {
+    id: 'locals',
+    image: heroFijiansSmilingImg,
+    label: 'Warm Bula Hospitality, Raviravi',
+    alt: 'Smiling Fijian locals welcoming visitors in Raviravi village',
+    objectPosition: 'object-[center_22%]',
+  },
+];
 export const CULTURE_IMAGE = cultureKavaCeremonyImg;
 export const REEF_IMAGE = reefYasawaCoralImg;
 export const VILLAGE_IMAGE = accNavalaVillageImg;

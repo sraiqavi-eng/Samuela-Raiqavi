@@ -102,7 +102,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           {activeTab === 'terms' && (
             <div className="space-y-4">
               <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs text-slate-600">
-                <strong>Effective Date:</strong> 2026 · Operated by <strong>FIJI HAPS</strong> (https://fijihaps.com · support@fijihaps.com)
+                <strong>Effective Date:</strong> 2026 · Operated by <strong>FIJI HAPS</strong> (https://www.fijihaps.com · support@fijihaps.com)
               </div>
 
               <section className="space-y-1.5">

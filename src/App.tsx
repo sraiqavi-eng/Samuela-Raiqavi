@@ -110,7 +110,11 @@ export default function App() {
   // Sync dynamic canonical URL & absolute OpenGraph share tags
   useEffect(() => {
     try {
-      const origin = window.location.origin;
+      const hostname = window.location.hostname.toLowerCase();
+      const origin =
+        hostname === 'fijihaps.com' || hostname === 'www.fijihaps.com'
+          ? 'https://www.fijihaps.com'
+          : window.location.origin;
       const canonicalUrl = origin + window.location.pathname;
       let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
       if (!canonical) {
@@ -639,7 +643,7 @@ export default function App() {
               <Landmark className="w-3.5 h-3.5" />
             </button>
             <span className="text-[#0A5D6F]">|</span>
-            <span className="text-slate-400">© 2026 fijihaps.com</span>
+            <span className="text-slate-400">© 2026 www.fijihaps.com</span>
           </div>
         </div>
       </footer>

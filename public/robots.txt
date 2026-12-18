@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://fijihaps.com/sitemap.xml
+Sitemap: https://www.fijihaps.com/sitemap.xml

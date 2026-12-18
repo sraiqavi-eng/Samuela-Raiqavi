@@ -54,9 +54,34 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'geolocation=(self), camera=(), microphone=()');
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+
+  const rawHost = (req.get('host') || '').split(':')[0].toLowerCase();
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const isHttps = req.secure || forwardedProto === 'https';
+
+  if (isHttps) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
+
+  // Enforce HTTPS and canonical www.fijihaps.com on custom domain GET/HEAD requests
+  const isSafeRedirectMethod = req.method === 'GET' || req.method === 'HEAD';
+  const isHealthCheck = req.path === '/api/health';
+  if (isSafeRedirectMethod && !isHealthCheck) {
+    if (rawHost === 'fijihaps.com' || (rawHost === 'www.fijihaps.com' && !isHttps)) {
+      return res.redirect(301, `https://www.fijihaps.com${req.originalUrl}`);
+    }
+    if (
+      process.env.NODE_ENV === 'production' &&
+      !isHttps &&
+      rawHost &&
+      rawHost !== 'localhost' &&
+      !rawHost.startsWith('127.0.0.1') &&
+      !rawHost.startsWith('0.0.0.0')
+    ) {
+      return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
+    }
+  }
+
   next();
 });
 
@@ -1449,6 +1474,9 @@ function getCheckoutBaseUrl(req: express.Request): string {
         parsed.hostname === 'fijihaps.com' ||
         parsed.hostname.endsWith('.fijihaps.com');
       if (isAllowedHost) {
+        if (parsed.hostname === 'fijihaps.com' || parsed.hostname === 'www.fijihaps.com') {
+          return 'https://www.fijihaps.com';
+        }
         return parsed.origin;
       }
     } catch {
@@ -4351,11 +4379,15 @@ app.post('/api/bookings', requireOwnerAuth, async (req, res) => {
 
 // SEO: Robots & Sitemap for Google Search Console indexing
 function getSeoBaseUrl(req: express.Request): string {
+  const reqHostname = (req.get('host') || '').split(':')[0].toLowerCase();
+  if (reqHostname === 'fijihaps.com' || reqHostname === 'www.fijihaps.com') {
+    return 'https://www.fijihaps.com';
+  }
   if (process.env.APP_URL && process.env.APP_URL.includes('fijihaps.com')) {
-    return process.env.APP_URL.replace(/\/+$/, '');
+    return 'https://www.fijihaps.com';
   }
   if (process.env.NODE_ENV === 'production') {
-    return 'https://fijihaps.com';
+    return 'https://www.fijihaps.com';
   }
   return (
     process.env.APP_URL?.replace(/\/+$/, '') ||

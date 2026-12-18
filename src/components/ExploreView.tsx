@@ -8,6 +8,7 @@ import {
   SHOPPING_ITEMS,
   ISLAND_REGIONS,
   HERO_IMAGE,
+  HERO_SCENES,
   CULTURE_IMAGE,
   REEF_IMAGE,
   DINING_IMAGE
@@ -161,6 +162,7 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
 
   const [activeAdIndex, setActiveAdIndex] = useState(0);
   const [isAdPaused, setIsAdPaused] = useState(false);
+  const [activeHeroSceneIndex, setActiveHeroSceneIndex] = useState(0);
 
   // 5 Top Featured Advert Banners (links directly to verified listings)
   const featuredAdverts = useMemo(() => {
@@ -219,6 +221,22 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
     }, 3000);
     return () => window.clearInterval(timer);
   }, [featuredAdverts.length, isAdPaused]);
+
+  // Rotate hero Fiji scenery reel every 4 seconds (shore, interior, waterfall, town, smiling locals)
+  useEffect(() => {
+    if (HERO_SCENES.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveHeroSceneIndex((prev) => (prev + 1) % HERO_SCENES.length);
+    }, 4000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const slideOffsetClasses = [
     'translate-x-0',
@@ -339,33 +357,43 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
         </section>
       )}
       
-      {/* Hero Banner Section */}
-      <section className="relative overflow-hidden bg-[#051E26] text-white">
+      {/* Hero Banner Section (Rotating Fiji Sceneries Behind Text & Search Box) */}
+      <section className="relative overflow-hidden bg-[#041820] text-white min-h-[300px] sm:min-h-[360px] flex items-center">
         <div className="absolute inset-0 z-0">
-          <img
-            src={HERO_IMAGE}
-            alt="Fiji Tropical Islands and Barrier Reef"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-45 scale-105 transition-transform duration-700 hover:scale-100"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#051E26] via-[#051E26]/65 to-[#0A5D6F]/25" />
+          {HERO_SCENES.map((scene, idx) => {
+            const isActive = idx === activeHeroSceneIndex;
+            return (
+              <img
+                key={scene.id}
+                src={scene.image}
+                alt={scene.alt}
+                referrerPolicy="no-referrer"
+                className={`absolute inset-0 w-full h-full object-cover ${scene.objectPosition} transition-all duration-1000 ease-out ${
+                  isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
+                }`}
+              />
+            );
+          })}
+          {/* Lighter gradient scrim (-10% to -15% opacity) so background Fiji scenes stay clearly visible */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#041820]/70 via-[#041820]/35 to-[#041820]/5" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#041820]/60 via-transparent to-[#041820]/15" />
         </div>
 
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-6 sm:pt-7 sm:pb-8">
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-12 sm:pb-14">
           <div className="max-w-2xl">
-            <div className="text-[11px] sm:text-xs font-semibold text-[#67E8F9] mb-1.5">
+            <div className="text-[11px] sm:text-xs font-semibold text-[#67E8F9] mb-1.5 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)]">
               Fiji SMEs on the World Stage
             </div>
-            <h1 className="font-heading font-extrabold text-2xl sm:text-4xl text-white tracking-tight leading-tight text-balance">
+            <h1 className="font-heading font-extrabold text-2xl sm:text-4xl lg:text-[42px] text-white tracking-tight leading-tight text-balance drop-shadow-[0_2px_8px_rgba(0,0,0,0.65)]">
               Discover the real{' '}
               <span className="text-fiji-gradient-light">Fijian experience</span>
             </h1>
-            <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-xl">
+            <p className="mt-2.5 text-xs sm:text-sm text-white/95 leading-relaxed max-w-xl drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)]">
               From boutique island bures and authentic mountain village homestays to sacred kava rituals, reef diving, and local transport — connecting Fijian operators directly with travellers worldwide.
             </p>
 
             {/* Quick Hero Search Input */}
-            <div className="mt-3.5 flex items-center bg-white/95 rounded-xl p-1 shadow-lg shadow-[#051E26]/30 text-slate-900 max-w-md border border-white/40">
+            <div className="mt-3.5 flex items-center bg-white/95 rounded-xl p-1 shadow-lg shadow-[#051E26]/30 text-slate-900 max-w-md border border-white/50">
               <Search className="w-4 h-4 text-[#0A5D6F] ml-3 shrink-0" />
               <input
                 type="text"
@@ -386,20 +414,48 @@ export const ExploreView: React.FC<ExploreViewProps> = ({
             </div>
 
             {/* Quick Links & Live Info */}
-            <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs text-slate-200">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-xs text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.75)]">
               <span className="text-[#5EEAD4] font-semibold">Popular:</span>
-              <button type="button" onClick={() => { setActiveCategory('accommodation'); setActiveSubFilter('Resorts'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Luxury Resorts</button>
+              <button type="button" onClick={() => { setActiveCategory('accommodation'); setActiveSubFilter('Resorts'); }} className="hover:text-white underline decoration-[#05AFCC]/70 cursor-pointer">Luxury Resorts</button>
               <span>·</span>
-              <button type="button" onClick={() => { setActiveCategory('food'); setActiveSubFilter('Local Food'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Kokoda &amp; Lovo</button>
+              <button type="button" onClick={() => { setActiveCategory('food'); setActiveSubFilter('Local Food'); }} className="hover:text-white underline decoration-[#05AFCC]/70 cursor-pointer">Kokoda &amp; Lovo</button>
               <span>·</span>
-              <button type="button" onClick={() => { setActiveCategory('activities'); setActiveSubFilter('Diving'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Shark Diving</button>
+              <button type="button" onClick={() => { setActiveCategory('activities'); setActiveSubFilter('Diving'); }} className="hover:text-white underline decoration-[#05AFCC]/70 cursor-pointer">Shark Diving</button>
               <span>·</span>
-              <button type="button" onClick={() => { setActiveCategory('shopping'); setActiveSubFilter('all'); }} className="hover:text-white underline decoration-[#05AFCC]/60 cursor-pointer">Local Shops &amp; Souvenirs</button>
+              <button type="button" onClick={() => { setActiveCategory('shopping'); setActiveSubFilter('all'); }} className="hover:text-white underline decoration-[#05AFCC]/70 cursor-pointer">Local Shops &amp; Souvenirs</button>
               <span>·</span>
-              <button type="button" onClick={onNavigateToMap} className="text-[#38D4E8] hover:text-[#67E8F9] font-bold hover:underline flex items-center gap-1 cursor-pointer">
+              <button type="button" onClick={onNavigateToMap} className="text-[#5EEAD4] hover:text-white font-bold hover:underline flex items-center gap-1 cursor-pointer">
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Interactive Map</span>
               </button>
+            </div>
+          </div>
+
+          {/* Scene Label & Selector */}
+          <div className="mt-4 sm:mt-0 sm:absolute sm:bottom-3.5 sm:right-6 flex items-center justify-between sm:justify-end gap-2.5">
+            <span className="text-[11px] font-medium text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+              {HERO_SCENES[activeHeroSceneIndex]?.label}
+            </span>
+            <div className="flex items-center gap-1" role="tablist" aria-label="Fiji background scenery">
+              {HERO_SCENES.map((scene, idx) => (
+                <button
+                  key={scene.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeHeroSceneIndex === idx}
+                  aria-label={`Show ${scene.label}`}
+                  onClick={() => setActiveHeroSceneIndex(idx)}
+                  className="py-1 px-0.5 cursor-pointer focus:outline-none"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-all duration-300 ${
+                      activeHeroSceneIndex === idx
+                        ? 'w-6 bg-[#1DE4C4]'
+                        : 'w-2 bg-white/50 hover:bg-white/80'
+                    }`}
+                  />
+                </button>
+              ))}
             </div>
           </div>
         </div>
